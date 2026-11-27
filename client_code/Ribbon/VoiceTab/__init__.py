@@ -3,7 +3,7 @@ import json
 from anvil import *
 
 from ._anvil_designer import VoiceTabTemplate
-from ... import hb, rb, state
+from ... import hb, lifetime, rb, state
 
 
 class VoiceTab(VoiceTabTemplate):
@@ -45,6 +45,8 @@ class VoiceTab(VoiceTabTemplate):
         state.set_control_attr(self.harmony_drop, "aria-label", "Harmony voices")
 
     def _preset(self, preset=None, **event_args):
+        if any(p["id"] == preset and p.get("tune") for p in self.presets) and not lifetime.gate("Auto-tune"):
+            return
         key = state.focus_key()
         self.page.cmd("voicepreset", preset=preset)
         state.refocus(self.presets_panel, key)
@@ -55,6 +57,9 @@ class VoiceTab(VoiceTabTemplate):
     @handle("tune_slider", "change")
     def tune_slider_change(self, value, final, **event_args):
         if final:
+            if value and not lifetime.gate("Auto-tune"):
+                self.tune_slider.set_quiet(((self.page.s.get("track") or {}).get("voice") or {}).get("tune") or 0)
+                return
             self._v("tune", value)
 
     @handle("speed_slider", "change")

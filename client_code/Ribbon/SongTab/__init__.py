@@ -36,6 +36,8 @@ class SongTab(SongTabTemplate):
     @handle("restyle_button", "click")
     def restyle_button_click(self, **event_args):
         g = hb.genre(self.style_drop.selected_value)
+        if not hb.genre_gate(g["id"]):
+            return
         if confirm("Drums, bass, chords and melodies are rebuilt as %s. Your recorded vocals and your words stay." % g["name"],
                    title="Restyle the song?", buttons=[("Cancel", False), ("Restyle", True)], role="app-dialog"):
             self.page.cmd("restyle", genre=g["id"])

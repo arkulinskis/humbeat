@@ -3,7 +3,7 @@ import json
 from anvil import *
 
 from ._anvil_designer import FileTabTemplate
-from ... import hb, rb, state
+from ... import hb, lifetime, rb, state
 
 
 class FileTab(FileTabTemplate):
@@ -45,6 +45,8 @@ class FileTab(FileTabTemplate):
 
     @handle("stems_button", "click")
     def stems_button_click(self, **event_args):
+        if not lifetime.gate("Stems export"):
+            return
         self.page.cmd("stems")
 
     @handle("midi_button", "click")

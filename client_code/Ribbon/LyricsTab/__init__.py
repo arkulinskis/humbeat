@@ -3,7 +3,7 @@ import json
 from anvil import *
 
 from ._anvil_designer import LyricsTabTemplate
-from ... import hb, rb, state
+from ... import hb, lifetime, rb, state
 
 
 class LyricsTab(LyricsTabTemplate):
@@ -79,6 +79,8 @@ class LyricsTab(LyricsTabTemplate):
             state.toast(text)
 
     def _melody(self, step):
+        if not lifetime.gate("Melody from lyrics"):
+            return
         sid = self.sec_drop.selected_value
         if not sid:
             return

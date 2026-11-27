@@ -26,6 +26,19 @@ def js(value):
 _CACHE = {}
 
 
+# Lifetime access: these styles are free; the rest need lifetime access once a Stripe key is set
+# (server: Songs.FREE_GENRES). While the gate is off every style is free.
+FREE_GENRES = ("hopecore", "mumble", "metal")
+
+
+def genre_gate(gid):
+    """True if this style may be used (free style, or lifetime access); otherwise shows the offer."""
+    if gid in FREE_GENRES:
+        return True
+    from . import lifetime
+    return lifetime.gate("The %s style" % genre(gid)["name"])
+
+
 def genres():
     if "genres" not in _CACHE:
         _CACHE["genres"] = [{"id": g["id"], "name": g["name"], "era": g["era"], "bpm": g["bpm"], "key": g["key"], "scale": g["scale"],
@@ -62,7 +75,8 @@ def kits():
 
 def voice_presets():
     if "vp" not in _CACHE:
-        _CACHE["vp"] = [{"id": p["id"], "name": p["name"], "hint": p["hint"]} for p in py(HB.voice.PRESETS)]
+        _CACHE["vp"] = [{"id": p["id"], "name": p["name"], "hint": p["hint"], "tune": (p.get("v") or {}).get("tune") or 0}
+                         for p in py(HB.voice.PRESETS)]
     return _CACHE["vp"]
 
 

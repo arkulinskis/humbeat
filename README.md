@@ -79,6 +79,16 @@ transitions, lyrics, mixing, shortcuts).
 **Admin**: overview (people, songs, shared songs, recordings), Songs (spotlight on/off, stop sharing = moderation),
 users, demo data (10 fictional shared songs built from recipes), older feedback. Feedback goes to Prepsto (`hyng2w2`).
 
+## Lifetime access ($34)
+
+One payment unlocks the paid features for good. **Off until the App Secret `stripe_secret_key` is set**: until then
+everything stays free and nothing shows a price. Setup: `APP_MAKER/money/lifetime/STRIPE_SETUP.md`.
+- **Free:** the studio with 3 styles (Millennial Hopecore, Mumble Rap, Heavy Metal), recording, hum to notes, lyrics, every instrument, WAV and MIDI export, share links. (There is no MP3 export, so the WAV mix stays free.)
+- **Paid:** all 18 styles (new songs and Restyle), stems export, auto-tune (the tune slider and the tuned voice presets), melody from lyrics.
+- Where: `hb.FREE_GENRES` + `hb.genre_gate` (used by `songs.new_song` and `Ribbon/SongTab.restyle_button_click`), server `Songs.create_song` / `Songs.save_song` (`FREE_GENRES`); `Ribbon/FileTab` + `Ribbon/MixTab` `stems_button_click`; `Ribbon/VoiceTab` `tune_slider_change` + `_preset`; `Ribbon/LyricsTab._melody` (stems, auto-tune and melody run in the browser: page-only); Profile -> Lifetime access (only with the key); Admin -> Lifetime sales ($34).
+  Shared code: `server_code/Lifetime.py`, `client_code/lifetime.py`, `Dialogs/LifetimeOffer`, `Dialogs/LifetimeSales`
+  (same in every app, don't edit here); this app's wording: `server_code/lifetime_config.py`.
+
 ## Setting it up in Anvil (once)
 
 1. Anvil editor: **Create app → Clone from GitHub**, paste `https://github.com/arkulinskis/humbeat`.

@@ -14,8 +14,9 @@ import anvil.tables as tables
 from anvil.tables import app_tables
 
 from . import common as C
-from . import DemoData, Reactions, Takes
+from . import DemoData, Lifetime, Reactions, Takes
 
+FREE_GENRES = {"hopecore", "mumble", "metal"}  # lifetime access: the rest are paid (client: hb.FREE_GENRES)
 GENRES = {"hopecore", "mumble", "metal", "pop80", "teenpop", "storypop", "lofi", "house", "synthwave", "reggaeton",
           "poppunk", "drill", "afrobeats", "ballad", "futurebass", "hyperpop", "disco", "boombap"}
 NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
@@ -176,6 +177,8 @@ def create_song(title, genre, doc):
     me = C.require_user()
     if genre not in GENRES:
         genre = "hopecore"
+    if genre not in FREE_GENRES and not Lifetime.unlocked(me):
+        return C.fail(Lifetime.LOCKED_MESSAGE)
     clean, err = _clean_doc(doc)
     if err or clean is None:
         return C.fail(err or "The song arrived damaged.")
@@ -202,6 +205,8 @@ def save_song(song_id, doc):
     if err or clean is None:
         return C.fail(err or "The song arrived damaged.")
     genre = clean.get("genre") if clean.get("genre") in GENRES else r["genre"]
+    if genre != r["genre"] and genre not in FREE_GENRES and not Lifetime.unlocked(me):  # a restyle to a paid style
+        return C.fail(Lifetime.LOCKED_MESSAGE)
     r.update(doc=clean, title=clean["title"], genre=genre, updated=C.now(), **_stats(clean))
     _set_finish(r, clean)
     return C.ok(updated=C.iso(r["updated"]), finish=_finish_of(r))

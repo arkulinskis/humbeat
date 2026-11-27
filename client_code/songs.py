@@ -32,7 +32,10 @@ def clear_guest():
 
 
 def new_song(genre, title, empty=False):
-    """Make a song from a style. -> the address to open ('#studio/<id>' for members, '#studio' for visitors)."""
+    """Make a song from a style. -> the address to open ('#studio/<id>' for members, '#studio' for visitors).
+    None if the style needs lifetime access (the offer was shown)."""
+    if not hb.genre_gate(genre):
+        return None
     doc = hb.new_doc(genre, title or None, empty)
     if title:
         doc["title"] = title

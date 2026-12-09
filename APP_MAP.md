@@ -6,7 +6,7 @@
 around them with an offset instead of whole files.
 
 **What it is:** Make any song in your browser: pick a style from hopecore to heavy metal, record your voice with auto-tune, and hum a melody that becomes any instrument.
-**Live:** https://humbeat.anvil.app · **Repo:** github.com/arkulinskis/humbeat · **Layout:** native Anvil Forms · **Deploy:** master
+**Live:** https://humbeat.arvifun.com · **Repo:** github.com/arkulinskis/humbeat · **Layout:** native Anvil Forms · **Deploy:** master
 **Guide** (workflow, design rules, product knowledge): `.claude/skills/humbeat/SKILL.md`
 
 ## How to change it

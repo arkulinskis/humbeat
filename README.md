@@ -7,7 +7,7 @@ ribbon like a word processor's (File, Home, Insert, Record, Voice, Instrument, E
 [Anvil](https://anvil.works) as native Anvil Forms; every sound is synthesised in the browser (no samples).
 
 - **App repo:** github.com/arkulinskis/humbeat (branch `master`). Anvil pulls `master`.
-- **Live:** https://humbeat.anvil.app
+- **Live:** https://humbeat.arvifun.com
 
 ## What it does
 

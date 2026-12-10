@@ -399,10 +399,9 @@ db_schema:
     server: full
     title: Users
 metadata:
-  description: 'Make any song in your browser: pick a style from hopecore to heavy metal, record your voice with auto-tune,
-    and hum a melody that becomes any instrument.'
-  logo_img: asset:icon-512.png
-  title: 'Humbeat: hum a tune, make it a song, in your browser'
+  description: "Make any song in your browser: pick a style from hopecore to heavy metal, record your voice with auto-tune, and hum a melody that becomes any instrument."
+  logo_img: "asset:icon-512.png"
+  title: "Humbeat: hum a tune, make it a song, in your browser"
 name: Humbeat
 native_deps:
   head_html: |

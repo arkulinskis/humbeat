@@ -76,9 +76,10 @@ def remove(remember=True):
         Reactions.delete_for(song)  # listeners' taps on demo songs too (they aren't flagged is_demo)
     for name in DEMO_TABLES:
         try:
-            rows = list(getattr(app_tables, name).search(is_demo=True))
-        except Exception:
-            rows = []  # a table the live database doesn't have yet
+            t = getattr(app_tables, name)
+        except AttributeError:
+            continue  # a table the live database doesn't have yet
+        rows = list(t.search(is_demo=True))
         for r in rows:
             r.delete()
     for u in app_tables.users.search(is_demo=True):

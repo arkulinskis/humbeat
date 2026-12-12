@@ -78,8 +78,13 @@ def import_guest():
         if key:
             moved[tid] = dict(meta, key=key)
             moved[tid].pop("local", None)
+    missed = len(takes) - len(moved)
     doc["takes"] = moved
-    state.call("save_song", sid, json.dumps(doc))
+    if state.call("save_song", sid, json.dumps(doc)) is None:
+        return None  # the error is shown; keep the visitor's song in this browser
+    if missed:  # keep the visitor copy and its recordings rather than lose the ones that didn't upload
+        state.toast("%d recording(s) could not be moved. Your visitor copy is kept in this browser." % missed, "error")
+        return sid
     clear_guest()
     for tid in moved:
         try:

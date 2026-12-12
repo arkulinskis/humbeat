@@ -33,8 +33,8 @@ def count_of(r):
 def _bump(r, n):
     try:
         r["reacts"] = max(0, count_of(r) + n)
-    except Exception:
-        pass
+    except Exception as e:  # no reacts column yet; a real failure must still be traceable
+        print("Reactions._bump failed: %r" % (e,))
 
 
 def _who():
@@ -48,9 +48,10 @@ def _who():
 
 def _rows(r):
     try:
-        return list(app_tables.reactions.search(tables.order_by("created", ascending=False), song=r)[:MAX_ROWS])
-    except Exception:
+        t = app_tables.reactions
+    except AttributeError:  # table not created yet
         return []
+    return list(t.search(tables.order_by("created", ascending=False), song=r)[:MAX_ROWS])
 
 
 def buckets(r):
@@ -107,7 +108,12 @@ def top_moment(r, marks=None):
 
 
 def delete_for(r):
-    for x in _rows(r):
+    """Every tap on a song (not just the newest MAX_ROWS); a database error raises so the song isn't deleted half-way."""
+    try:
+        t = app_tables.reactions
+    except AttributeError:  # table not created yet
+        return
+    for x in t.search(song=r):
         x.delete()
 
 

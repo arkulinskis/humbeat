@@ -91,8 +91,8 @@ def _set_finish(r, doc):
     """Guarded: songs.finish is optional until the schema change is accepted."""
     try:
         r["finish"] = finish_count(doc, bool(r["shared"]))
-    except Exception:
-        pass
+    except Exception as e:  # no finish column yet; a real failure must still be traceable
+        print("Songs._set_finish failed: %r" % (e,))
 
 
 def _clean_doc(doc):

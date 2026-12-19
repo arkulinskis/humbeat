@@ -1,9 +1,291 @@
 <anvil-form layout="Humbeat.Layouts.Shell">
   <anvil-block slot="content">
-    <div class="page-landing hb-landing">
+    <div class="page-landing hb-landing lpc-root">
+      <style>
+@import url("https://fonts.googleapis.com/css2?family=Audiowide&family=Michroma&family=Manrope:wght@400;500;600;700;800&display=swap");
+/* Landing restyle C: handbook style 29 "Y2K / Chrome", palette B "Space chrome" (BG #0B1020, Surface #1B2440,
+   Text #F5F7FF, Primary #00CCFF, Accent #CCFF00). The chrome silvers, the muted text and the glows are
+   implementation tokens. Pinned to this palette in light and dark theme. */
+/* design-ok: radial-glow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.lpc-root {
+  --lpc-bg: #0B1020; --lpc-surface: #1B2440; --lpc-text: #F5F7FF; --lpc-primary: #00CCFF; --lpc-accent: #CCFF00;
+  --lpc-muted: #AEB9D9; --lpc-on: #0B1020; --lpc-line: rgba(245, 247, 255, .16);
+  --lpc-chrome: linear-gradient(180deg, #ffffff 0%, #dfe6f3 30%, #8e9bb8 49%, #47536f 51%, #c4cde0 70%, #ffffff 100%);
+  --lpc-chrome-h: linear-gradient(90deg, #6d7894 0%, #f4f7ff 22%, #9aa6c1 45%, #ffffff 62%, #7d89a6 85%, #e6ebf6 100%);
+  --lpc-chrome-text: linear-gradient(180deg, #ffffff 0%, #eef2fb 34%, #9eabc8 50%, #c8d2e6 56%, #ffffff 82%, #dfe6f3 100%);
+  --lpc-gloss-cyan: linear-gradient(180deg, #b5f1ff 0%, #33d6ff 42%, #00b3e6 58%, #2fe0ff 100%);
+  --lpc-gloss-lime: linear-gradient(180deg, #f1ffb0 0%, #d9ff33 44%, #b3e000 58%, #dcff4d 100%);
+  --lpc-irid: linear-gradient(115deg, #00CCFF 0%, #8fe9ff 30%, #e9f2ff 50%, #e8ff8a 70%, #CCFF00 100%);
+  --lpc-r: 32px;
+  --lpc-display: "Audiowide", "Arial Black", Arial, sans-serif;
+  --lpc-label: "Michroma", "Arial Narrow", Arial, sans-serif;
+  --lpc-body: "Manrope", "Segoe UI", Arial, sans-serif;
+  position: relative; color: var(--lpc-text); font-family: var(--lpc-body); font-size: 1rem; line-height: 1.6;
+  background:
+    radial-gradient(900px 520px at 85% 4%, rgba(0, 204, 255, .20), transparent 62%),
+    radial-gradient(700px 480px at 4% 46%, rgba(204, 255, 0, .08), transparent 60%),
+    radial-gradient(900px 600px at 70% 92%, rgba(0, 204, 255, .12), transparent 60%),
+    var(--lpc-bg);
+  overflow-x: clip; color-scheme: dark;
+}
+html:has(.lpc-root), body:has(.lpc-root) { background: #0B1020 !important; }
+body:has(.lpc-root) .ui-main { background: #0B1020; }
+.lpc-root * { box-sizing: border-box; }
+.lpc-root ::selection { background: rgba(0, 204, 255, .35); color: #fff; }
+.lpc-root :focus-visible { outline: 3px solid var(--lpc-accent); outline-offset: 3px; }
+.lpc-root a { color: var(--lpc-primary); }
+
+/* type */
+.lpc-root h1, .lpc-root h2, .lpc-root h3 { font-family: var(--lpc-display); font-weight: 400; color: var(--lpc-text); letter-spacing: 0; }
+/* design-ok: gradient-text (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.lpc-root .hb-h2, .lpc-root .lpc-chrome-t {
+  font-size: clamp(1.9rem, 3.8vw, 3.1rem); line-height: 1.08; margin: 0 0 18px; max-width: 20ch;
+  background: var(--lpc-chrome-text); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .45)) drop-shadow(0 0 18px rgba(0, 204, 255, .25));
+}
+.lpc-label { display: inline-flex; align-items: center; gap: 10px; font: 400 .72rem/1.3 var(--lpc-label); letter-spacing: .28em; text-transform: uppercase; color: var(--lpc-primary); margin: 0 0 16px; }
+.lpc-label svg { width: 16px; height: 16px; flex: none; fill: var(--lpc-accent); }
+.lpc-root p { color: var(--lpc-muted); }
+
+/* glossy bubble buttons */
+.lpc-root .ui-btn, .lpc-root a.ui-btn {
+  font: 700 1rem/1.2 var(--lpc-body); min-height: 54px; padding: 14px 28px; border-radius: 999px; text-decoration: none;
+  color: var(--lpc-text); background: linear-gradient(180deg, #33406a 0%, #1B2440 55%, #232f52 100%);
+  border: 1.5px solid transparent; position: relative; isolation: isolate;
+  background-clip: padding-box; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 0 0 1.5px #9aa6c1, 0 10px 26px rgba(0, 0, 0, .45);
+  transition: transform 200ms var(--ease-out, ease), box-shadow 200ms var(--ease-out, ease), filter 200ms ease;
+}
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.lpc-root .ui-btn.primary { color: var(--lpc-on); background: var(--lpc-gloss-cyan); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .7), inset 0 -3px 8px rgba(0, 80, 120, .35), 0 0 0 1.5px #e6f9ff, 0 0 28px rgba(0, 204, 255, .45), 0 10px 26px rgba(0, 0, 0, .45); }
+.lpc-root .ui-btn::before { content: ""; position: absolute; left: 14%; right: 14%; top: 3px; height: 42%; border-radius: 999px; background: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0)); z-index: -1; pointer-events: none; }
+.lpc-root .ui-btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.lpc-root .ui-btn:active { transform: translateY(0) scale(.97); }
+.lpc-root .ui-btn .ic { width: 18px; height: 18px; }
+
+/* ---------- hero ---------- */
+.lpc-root .lp-hero.hb-hero { padding: 64px 0 72px; min-height: min(100vh, 1000px); display: flex; align-items: center; position: relative; }
+.lpc-root .hb-hero-in { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: 56px; align-items: center; width: 100%; }
+.lpc-root .hb-hero-copy { position: relative; z-index: 2; }
+/* design-ok: gradient-text (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.lpc-root .hb-hero h1 {
+  font-family: var(--lpc-display); font-size: clamp(2.9rem, 6.6vw, 5.6rem); line-height: 1.02; margin: 0 0 26px; letter-spacing: -.01em;
+  background: var(--lpc-chrome-text); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .5)) drop-shadow(0 0 30px rgba(0, 204, 255, .28));
+}
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.lpc-root .hb-mark {
+  display: inline-block; line-height: 1; margin: .1em 0; padding: .06em .38em .14em; border-radius: 999px;
+  background: var(--lpc-gloss-cyan); -webkit-background-clip: padding-box; background-clip: padding-box;
+  color: var(--lpc-on); -webkit-text-fill-color: var(--lpc-on);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, .7), inset 0 -6px 14px rgba(0, 70, 110, .35), 0 0 0 2px #e6f9ff, 0 0 40px rgba(0, 204, 255, .5);
+  transform: rotate(-3deg);
+}
+.lpc-root .hb-hero .lp-lead { color: var(--lpc-muted); font-size: 1.15rem; max-width: 34em; margin: 0 0 30px; }
+.lpc-root .lp-cta { display: flex; gap: 14px; flex-wrap: wrap; }
+.lpc-root .hb-hero-note { margin: 18px 0 0; color: var(--lpc-muted); font-size: .92rem; }
+.lpc-facts { list-style: none; margin: 30px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+/* design-ok: tight-leading (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.lpc-facts li { display: inline-flex; align-items: baseline; gap: 8px; padding: 8px 16px 9px; border-radius: 999px; font: 700 .9rem/1.2 var(--lpc-body); color: var(--lpc-text);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .03)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 0 1px rgba(174, 185, 217, .45); }
+.lpc-facts b { font: 400 1rem/1 var(--lpc-display); color: var(--lpc-accent); }
+
+/* the chrome player */
+.lpc-root .hb-hero-art.lpc-player { position: relative; z-index: 1; }
+.lpc-orbit { position: absolute; inset: -14% -22% -8% -18%; pointer-events: none; z-index: 0; }
+.lpc-orbit svg { width: 100%; height: 100%; overflow: visible; }
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.lpc-device {
+  position: relative; z-index: 1; max-width: 470px; margin: 0 auto; padding: 14px; border-radius: 44px;
+  background: var(--lpc-chrome); box-shadow: inset 0 2px 1px rgba(255, 255, 255, .9), inset 0 -3px 6px rgba(0, 0, 0, .35), 0 0 0 1px #2a3555, 0 40px 80px rgba(0, 0, 0, .6), 0 0 80px rgba(0, 204, 255, .22);
+  transform: rotate(2deg);
+}
+.lpc-device-in { border-radius: 32px; padding: 18px 18px 20px; background: linear-gradient(180deg, #141c36 0%, #0B1020 100%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), inset 0 10px 30px rgba(0, 0, 0, .6); }
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.lpc-lcd { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 22px; padding: 9px 16px; border-radius: 999px; position: relative; z-index: 6;
+  background: linear-gradient(180deg, #0f2a1c 0%, #18361c 100%); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .6), 0 0 0 1px rgba(204, 255, 0, .35);
+  font: 400 .75rem/1.2 var(--lpc-label); letter-spacing: .22em; color: var(--lpc-accent); text-transform: uppercase; text-shadow: 0 0 8px rgba(204, 255, 0, .6); }
+.lpc-eq { display: inline-flex; align-items: flex-end; gap: 3px; height: 16px; }
+.lpc-eq i { display: block; width: 4px; border-radius: 2px; background: var(--lpc-accent); box-shadow: 0 0 6px rgba(204, 255, 0, .7); height: 40%; animation: lpc-eq 900ms ease-in-out infinite alternate; }
+.lpc-eq i:nth-child(2) { height: 90%; animation-delay: -300ms; } .lpc-eq i:nth-child(3) { height: 60%; animation-delay: -600ms; }
+.lpc-eq i:nth-child(4) { height: 100%; animation-delay: -150ms; } .lpc-eq i:nth-child(5) { height: 50%; animation-delay: -450ms; }
+@keyframes lpc-eq { to { transform: scaleY(.35); } }
+.lpc-eq i { transform-origin: bottom; }
+
+/* the cover roll inside the player */
+.lpc-root .rl-host { max-width: none; margin: 0; }
+.lpc-root .rl-stack { margin: 0 18px 0 0; }
+.lpc-root .rl-card { border: 0; border-radius: 22px; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .5), 0 14px 30px rgba(0, 0, 0, .55); }
+.lpc-root .rl-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(155deg, rgba(255, 255, 255, .42) 0%, rgba(255, 255, 255, .08) 28%, rgba(255, 255, 255, 0) 42%); }
+.lpc-root .rl-bar { gap: 16px; margin-top: 22px; align-items: center; }
+.lpc-root .rl-bar .anvil-role-btn > button {
+  min-height: 52px; width: 52px; padding: 0; border-radius: 50%; border: 0; color: #1B2440;
+  background: radial-gradient(circle at 50% 28%, #ffffff 0%, #e2e8f4 32%, #9aa6c1 64%, #dfe6f3 100%);
+  box-shadow: inset 0 2px 1px #fff, inset 0 -3px 6px rgba(0, 0, 0, .3), 0 0 0 1px #47536f, 0 8px 18px rgba(0, 0, 0, .5);
+}
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.lpc-root .rl-bar .anvil-role-rl-play > button {
+  width: auto; min-height: 58px; padding: 0 28px; border-radius: 999px; color: var(--lpc-on); font: 800 1rem/1 var(--lpc-body);
+  background: var(--lpc-gloss-cyan); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .75), inset 0 -4px 10px rgba(0, 70, 110, .35), 0 0 0 1.5px #e6f9ff, 0 0 30px rgba(0, 204, 255, .5);
+}
+.lpc-root .rl-bar .anvil-role-btn > button:hover { filter: brightness(1.08); }
+.lpc-root .rl-caption { text-align: center; margin-top: 16px; min-height: 7.5em; }
+.lpc-root .anvil-role-rl-name { font: 400 1.45rem/1.15 var(--lpc-display); color: var(--lpc-text); }
+.lpc-root .anvil-role-rl-blurb { color: var(--lpc-muted); font-size: .95rem; }
+.lpc-root .rl-start { color: var(--lpc-accent); font-weight: 700; }
+.lpc-spark { position: absolute; fill: #fff; pointer-events: none; z-index: 3; filter: drop-shadow(0 0 8px rgba(0, 204, 255, .9)); animation: lpc-twinkle 2.8s ease-in-out infinite; }
+.lpc-spark.s1 { width: 34px; height: 34px; top: -14px; right: 6%; }
+.lpc-spark.s2 { width: 20px; height: 20px; top: 38%; left: -10px; animation-delay: -1s; fill: var(--lpc-accent); }
+.lpc-spark.s3 { width: 26px; height: 26px; bottom: 12%; right: -12px; animation-delay: -1.8s; }
+.lpc-spark.s4 { width: 22px; height: 22px; top: -30px; left: 44%; animation-delay: -.6s; }
+@keyframes lpc-twinkle { 50% { transform: scale(.6) rotate(45deg); opacity: .6; } }
+
+/* ---------- sections ---------- */
+.lpc-root .lp-section { padding: 72px 0; position: relative; }
+.lpc-panel { border-radius: var(--lpc-r); padding: 44px; position: relative;
+  background: linear-gradient(180deg, rgba(37, 49, 86, .92) 0%, rgba(27, 36, 64, .96) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 0 0 1.5px rgba(174, 185, 217, .35), 0 30px 60px rgba(0, 0, 0, .45); }
+
+/* watch */
+.lpc-root .ytf .ytf-in { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 48px; align-items: center; max-width: none; }
+.lpc-root .ytf .ytf-copy p { color: var(--lpc-muted); font-size: 1.08rem; }
+.lpc-root .ytf .ytf-link { color: var(--lpc-text); text-decoration: none; padding: 10px 18px; border-radius: 999px; background: rgba(255, 255, 255, .06); box-shadow: 0 0 0 1px rgba(174, 185, 217, .5); }
+.lpc-root .ytf .ytf-link:hover { box-shadow: 0 0 0 1.5px var(--lpc-primary); }
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.lpc-tv { padding: 12px; border-radius: 36px; background: var(--lpc-chrome); box-shadow: inset 0 2px 1px #fff, inset 0 -3px 6px rgba(0, 0, 0, .35), 0 30px 60px rgba(0, 0, 0, .55), 0 0 60px rgba(0, 204, 255, .18); }
+.lpc-root .ytf .ytf-frame { border: 0; border-radius: 26px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6); background: #000; }
+.lpc-root .ytf .ytf-len { border-radius: 999px; background: var(--lpc-accent); color: var(--lpc-on); padding: 4px 10px; }
+.lpc-root .ytf .ytf-note { color: var(--lpc-muted); text-align: center; }
+
+/* how: a three-track playlist */
+.lpc-root .hb-steps { list-style: none; margin: 0 0 32px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; counter-reset: st; }
+.lpc-root .hb-steps li { border: 0; padding: 26px 24px 26px; counter-increment: st; border-radius: 26px; position: relative;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .02)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 0 0 1px rgba(174, 185, 217, .3); }
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.lpc-root .hb-steps li::before { content: "0" counter(st); display: inline-grid; place-items: center; width: 64px; height: 64px; margin-bottom: 16px; border-radius: 50%;
+  font: 400 1.35rem/1 var(--lpc-display); color: var(--lpc-on); -webkit-text-stroke: 0;
+  background: var(--lpc-gloss-lime); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .7), inset 0 -4px 8px rgba(80, 100, 0, .35), 0 0 0 1.5px #f6ffd6, 0 0 24px rgba(204, 255, 0, .35); }
+.lpc-root .hb-steps h3 { font-size: 1.2rem; margin: 0 0 8px; }
+.lpc-root .hb-steps p { color: var(--lpc-muted); margin: 0; }
+.lpc-root .hb-diagram { margin: 0; border: 0; border-radius: 26px; padding: 22px 22px 14px; background: linear-gradient(180deg, #0f2a1c 0%, #0c1f1a 100%);
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, .6), 0 0 0 1.5px rgba(204, 255, 0, .35), 0 0 0 7px #1B2440, 0 0 0 8.5px rgba(174, 185, 217, .5); }
+.lpc-root .hd-wave { stroke: var(--lpc-accent); stroke-width: 5; filter: drop-shadow(0 0 6px rgba(204, 255, 0, .8)); }
+.lpc-root .hd-arrow { stroke: var(--lpc-text); }
+.lpc-root .hd-note { fill: var(--lpc-primary); stroke: #e6f9ff; stroke-width: 1.5; rx: 9px; }
+.lpc-root .hd-tags rect { fill: #1B2440; stroke: #c4cde0; stroke-width: 1.5; rx: 14px; }
+.lpc-root .hd-txt text { fill: var(--lpc-text); font: 700 15px var(--lpc-body); }
+.lpc-root .hb-diagram figcaption { color: var(--lpc-muted); font-size: .95rem; margin-top: 10px; text-align: center; }
+
+/* styles: bubble chips */
+.lpc-styles-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 32px; align-items: center; margin-bottom: 30px; }
+/* design-ok: gradient-text (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.lpc-big18 { font: 400 clamp(6rem, 14vw, 10.5rem)/.85 var(--lpc-display); background: var(--lpc-chrome-text); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .5)) drop-shadow(0 0 30px rgba(0, 204, 255, .35)); }
+.lpc-root .hb-sub { color: var(--lpc-muted); font-size: 1.08rem; margin: 0; max-width: 54ch; }
+.lpc-root .hb-sub a { color: var(--lpc-accent); }
+.lpc-root .hb-poster { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.lpc-root .hb-poster li + li::before { content: none; }
+.lpc-root .hb-poster a { display: inline-flex; align-items: center; min-height: 48px; padding: 10px 22px; border-radius: 999px; text-decoration: none;
+  font: 700 1.02rem/1.2 var(--lpc-body); color: var(--lpc-text);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .2) 0%, rgba(255, 255, 255, .05) 50%, rgba(255, 255, 255, .1) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 0 0 1.5px rgba(174, 185, 217, .55); transition: background 200ms ease, color 200ms ease, transform 200ms ease; }
+.lpc-root .hb-poster li:nth-child(3n+1) a { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 0 0 1.5px rgba(0, 204, 255, .7); }
+.lpc-root .hb-poster li:nth-child(4n+2) a { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 0 0 1.5px rgba(204, 255, 0, .6); }
+@media (hover: hover) and (pointer: fine) { .lpc-root .hb-poster a:hover { background: var(--lpc-gloss-cyan); color: var(--lpc-on); transform: translateY(-2px); } }
+
+/* voice: a mixer panel */
+.lpc-root .hb-voice-in { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 48px; align-items: center; }
+.lpc-root .hb-voice-in > div > p { font-size: 1.1rem; color: var(--lpc-muted); max-width: 40ch; }
+.lpc-root .hb-voice-list { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.lpc-root .hb-voice-list > div { border: 0; display: block; padding: 20px 20px 22px; border-radius: 24px; background: rgba(11, 16, 32, .55); box-shadow: inset 0 0 0 1px rgba(174, 185, 217, .28); position: relative; }
+.lpc-root .hb-voice-list dt { font: 400 1.08rem/1.2 var(--lpc-display); color: var(--lpc-text); display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.lpc-root .hb-voice-list dt::before { content: ""; flex: none; width: 34px; height: 34px; border-radius: 50%;
+  background: conic-gradient(from 210deg, #ffffff, #8e9bb8, #f4f7ff, #6d7894, #e6ebf6, #ffffff);
+  box-shadow: inset 0 0 0 5px #1B2440, inset 0 0 0 6px rgba(255, 255, 255, .4), 0 0 0 1.5px #9aa6c1, 0 0 14px rgba(0, 204, 255, .35); }
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.lpc-root .hb-voice-list > div:nth-child(2n) dt::before { box-shadow: inset 0 0 0 5px #1B2440, inset 0 0 0 6px rgba(255, 255, 255, .4), 0 0 0 1.5px var(--lpc-accent), 0 0 14px rgba(204, 255, 0, .35); }
+.lpc-root .hb-voice-list dd { margin: 0; color: var(--lpc-muted); font-size: .95rem; }
+.lpc-meter { display: block; height: 6px; margin-top: 14px; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.lpc-meter::after { content: ""; display: block; height: 100%; width: var(--w, 60%); border-radius: inherit; background: var(--lpc-irid); }
+
+/* faq */
+.lpc-root .lp-faq { max-width: 860px; margin: 0; display: grid; gap: 12px; }
+.lpc-root .lp-faq details { border: 0; border-radius: 28px; padding: 2px 24px; background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 0 1px rgba(174, 185, 217, .3); }
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.lpc-root .lp-faq details[open] { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 0 1.5px var(--lpc-primary), 0 0 24px rgba(0, 204, 255, .18); }
+.lpc-root .lp-faq summary { font: 700 1.05rem/1.35 var(--lpc-body); color: var(--lpc-text); padding: 16px 0; align-items: center; }
+.lpc-root .lp-faq summary::after { content: "+"; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font: 700 1.1rem/1 var(--lpc-body); color: var(--lpc-on);
+  background: radial-gradient(circle at 50% 28%, #ffffff 0%, #e2e8f4 32%, #9aa6c1 66%, #dfe6f3 100%); box-shadow: inset 0 -2px 4px rgba(0, 0, 0, .3), 0 0 0 1px #47536f; }
+.lpc-root .lp-faq details[open] summary::after { content: "\2212"; background: var(--lpc-gloss-cyan); }
+.lpc-root .lp-faq details p { color: var(--lpc-muted); margin: 0 0 18px; }
+.lpc-root .lp-faq a { color: var(--lpc-accent); }
+
+/* closing band */
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.lpc-root .lp-band.hb-band { border: 0; border-radius: 44px; padding: 52px 56px; display: flex; gap: 28px; align-items: center; justify-content: space-between; flex-wrap: wrap; position: relative; overflow: hidden;
+  background: var(--lpc-irid); color: var(--lpc-on); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .7), inset 0 -8px 24px rgba(0, 60, 90, .25), 0 0 0 2px #e6f9ff, 0 0 0 9px #1B2440, 0 0 0 10.5px #9aa6c1, 0 0 70px rgba(0, 204, 255, .3); }
+.lpc-root .lp-band.hb-band h2 { font: 400 clamp(1.8rem, 3.6vw, 2.9rem)/1.08 var(--lpc-display); color: var(--lpc-on); margin: 0 0 8px; background: none; filter: none; }
+.lpc-root .lp-band.hb-band p { color: #1B2440; opacity: 1; font-size: 1.1rem; font-weight: 600; margin: 0; }
+.lpc-root .lp-band.hb-band .ui-btn { color: var(--lpc-text); background: linear-gradient(180deg, #33406a 0%, #0B1020 60%, #1B2440 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 0 0 1.5px #0B1020, 0 10px 24px rgba(0, 0, 0, .35); }
+.lpc-root .lp-band.hb-band .lpc-spark { position: absolute; fill: #fff; filter: drop-shadow(0 0 6px rgba(255, 255, 255, .9)); }
+
+/* ---------- header + footer while the landing shows ---------- */
+body:has(.lpc-root) .ui-header { background: rgba(11, 16, 32, .82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 0;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .5), 0 2px 0 rgba(0, 0, 0, .5), 0 10px 30px rgba(0, 0, 0, .35); }
+body:has(.lpc-root) .ui-header .ui-brand, body:has(.lpc-root) .ui-footer .ui-brand { font: 400 1.2rem/1 "Audiowide", "Arial Black", Arial, sans-serif; color: #F5F7FF !important; }
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+body:has(.lpc-root) .ui-brand img { border-radius: 50%; box-shadow: 0 0 0 2px #dfe6f3, 0 0 14px rgba(0, 204, 255, .5); }
+body:has(.lpc-root) .ui-nav a { color: #AEB9D9; font-family: "Manrope", "Segoe UI", Arial, sans-serif; font-weight: 700; border-radius: 999px; }
+body:has(.lpc-root) .ui-nav a:hover, body:has(.lpc-root) .ui-nav a.on { color: #F5F7FF; background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(174, 185, 217, .4); }
+body:has(.lpc-root) .ui-header .ui-btn { border-radius: 999px; font-family: "Manrope", "Segoe UI", Arial, sans-serif; color: #F5F7FF; background: transparent; border: 1.5px solid rgba(174, 185, 217, .55); }
+body:has(.lpc-root) .ui-header .ui-btn:hover { background: rgba(255, 255, 255, .08); border-color: #F5F7FF; }
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+body:has(.lpc-root) .ui-header .ui-btn.primary { color: #0B1020; border-color: #e6f9ff; background: linear-gradient(180deg, #b5f1ff 0%, #33d6ff 42%, #00b3e6 58%, #2fe0ff 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .7), 0 0 18px rgba(0, 204, 255, .45); }
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+body:has(.lpc-root) .ui-header .anvil-role-avatar > button { box-shadow: 0 0 0 2px #dfe6f3, 0 0 14px rgba(0, 204, 255, .5); }
+body:has(.lpc-root) .ui-footer { background: #0B1020; border-top: 0; box-shadow: 0 -1px 0 rgba(255, 255, 255, .45), 0 -2px 0 rgba(0, 0, 0, .6); color: #F5F7FF; }
+body:has(.lpc-root) .ui-footer p, body:has(.lpc-root) .ui-footer .muted { color: #AEB9D9; }
+body:has(.lpc-root) .ui-footer a { color: #00CCFF; }
+body:has(.lpc-root) .ui-footer-links a, body:has(.lpc-root) .ui-footer-links button { color: #AEB9D9; font-family: "Manrope", "Segoe UI", Arial, sans-serif; }
+body:has(.lpc-root) .ui-footer-links a:hover, body:has(.lpc-root) .ui-footer-links button:hover { color: #CCFF00; }
+body:has(.lpc-root) .ui-tabbar { background: #1B2440; border-top-color: rgba(174, 185, 217, .4); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 900px) {
+  .lpc-root .lp-hero.hb-hero { min-height: 0; padding: 36px 0 56px; }
+  .lpc-root .hb-hero-in, .lpc-root .hb-voice-in, .lpc-root .ytf .ytf-in { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .lpc-root .hb-steps { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .lpc-device { max-width: 400px; transform: none; }
+  .lpc-orbit { inset: -6% -10% -4% -10%; }
+}
+@media (max-width: 600px) {
+  .lpc-root .lp-section { padding: 48px 0; }
+  .lpc-panel { padding: 26px 20px; border-radius: 26px; }
+  .lpc-root .hb-voice-list { grid-template-columns: minmax(0, 1fr); }
+  .lpc-styles-head { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .lpc-root .lp-band.hb-band { padding: 34px 24px; border-radius: 32px; }
+  .lpc-root .hb-poster a { min-height: 44px; padding: 9px 16px; font-size: .95rem; }
+  .lpc-device { padding: 10px; border-radius: 36px; }
+  .lpc-device-in { padding: 14px 12px 16px; border-radius: 28px; }
+  .lpc-label { letter-spacing: .18em; }
+  .lpc-spark.s3 { right: -4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lpc-eq i, .lpc-spark { animation: none; }
+  .lpc-root .ui-btn, .lpc-root .hb-poster a { transition: none; }
+  .lpc-root .ui-btn:hover, .lpc-root .hb-poster a:hover { transform: none; }
+}
+      </style>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="lpc-star" viewBox="0 0 24 24"><path d="M12 0C12.9 8.2 15.8 11.1 24 12 15.8 12.9 12.9 15.8 12 24 11.1 15.8 8.2 12.9 0 12 8.2 11.1 11.1 8.2 12 0Z"/></symbol>
+        <linearGradient id="lpc-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".25" stop-color="#8e9bb8"/><stop offset=".5" stop-color="#f4f7ff"/><stop offset=".72" stop-color="#47536f"/><stop offset="1" stop-color="#dfe6f3"/></linearGradient>
+        <linearGradient id="lpc-ring2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00CCFF"/><stop offset=".5" stop-color="#e9f2ff"/><stop offset="1" stop-color="#CCFF00"/></linearGradient></defs></svg>
+
       <section class="lp-hero hb-hero">
         <div class="ui-wrap hb-hero-in">
           <div class="hb-hero-copy">
+            <p class="lpc-label"><svg aria-hidden="true"><use href="#lpc-star"/></svg>Browser music studio</p>
             <h1>Hum it. <span class="hb-mark">Humbeat</span> makes it a song.</h1>
             <p class="lp-lead">Pick a style, from millennial hopecore to heavy metal. Sing into your microphone with auto-tune, and hum a tune that turns into piano, strings, 808 or guitar. In your browser, with a ribbon as plain as a word processor's.</p>
             <div class="lp-cta" anvil:name="guest_cta">
@@ -15,9 +297,27 @@
               <a class="ui-btn lg" href="#studio">Back to the studio</a>
             </div>
             <p class="hb-hero-note">No account needed to try it. Your voice is tuned on your own device.</p>
+            <ul class="lpc-facts" aria-label="Humbeat in numbers">
+              <li><b>18</b> styles</li>
+              <li><b>68</b> to <b>172</b> BPM</li>
+              <li><b>19</b> voice presets</li>
+              <li>WAV + MIDI out</li>
+            </ul>
           </div>
-          <div class="hb-hero-art">
-            <anvil-component type="Humbeat.Components.CoverRoll" name="roll"></anvil-component>
+          <div class="hb-hero-art lpc-player">
+            <div class="lpc-orbit" aria-hidden="true">
+              <svg viewBox="0 0 600 600" preserveAspectRatio="none"><ellipse cx="300" cy="300" rx="285" ry="150" fill="none" stroke="url(#lpc-ring)" stroke-width="16" transform="rotate(-24 300 300)" opacity=".85"/><ellipse cx="300" cy="300" rx="250" ry="120" fill="none" stroke="url(#lpc-ring2)" stroke-width="3" transform="rotate(-24 300 300)" opacity=".7"/></svg>
+            </div>
+            <svg class="lpc-spark s1" aria-hidden="true"><use href="#lpc-star"/></svg>
+            <svg class="lpc-spark s2" aria-hidden="true"><use href="#lpc-star"/></svg>
+            <svg class="lpc-spark s3" aria-hidden="true"><use href="#lpc-star"/></svg>
+            <svg class="lpc-spark s4" aria-hidden="true"><use href="#lpc-star"/></svg>
+            <div class="lpc-device">
+              <div class="lpc-device-in">
+                <div class="lpc-lcd" aria-hidden="true"><span>Humbeat &#183; 18 styles</span><span class="lpc-eq"><i></i><i></i><i></i><i></i><i></i></span></div>
+                <anvil-component type="Humbeat.Components.CoverRoll" name="roll"></anvil-component>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -26,17 +326,20 @@
         <div class="ui-wrap">
           <div class="ytf-in">
             <div class="ytf-copy">
+              <p class="lpc-label"><svg aria-hidden="true"><use href="#lpc-star"/></svg>1:13 video</p>
               <h2 class="hb-h2">See Humbeat in about a minute</h2>
               <p>A short tour: pick a style, hum a tune, sing over it and export the song.</p>
               <a class="ytf-link" href="https://www.youtube.com/watch?v=YKVGdvY_VAk" target="_blank" rel="noopener"><svg viewBox="0 0 28 20" width="20" height="14" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0033"/><path d="M11.2 5.8v8.4l7.3-4.2z" fill="#fff"/></svg>Watch on YouTube &#8599;</a>
             </div>
             <div>
-              <div class="ytf-frame" anvil:dom-node="yt_frame">
-                <button type="button" class="ytf-cover" anvil:dom-node="yt_cover" aria-label="Play the Humbeat video (1:13)">
-                  <img src="_/theme/yt-cover.jpg" alt="" loading="lazy" decoding="async" width="960" height="540">
-                  <span class="ytf-play" aria-hidden="true"><svg viewBox="0 0 68 48" width="68" height="48"><path d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.3.3 34 .3 34 .3s-21.3 0-26.5 1.4a8.5 8.5 0 0 0-6 6C.1 13 .1 24 .1 24s0 11 1.4 16.3a8.5 8.5 0 0 0 6 6c5.2 1.4 26.5 1.4 26.5 1.4s21.3 0 26.5-1.4a8.5 8.5 0 0 0 6-6C67.9 35 67.9 24 67.9 24s0-11-1.4-16.3z" fill="#FF0033"/><path d="M45 24 27 14v20z" fill="#fff"/></svg></span>
-                  <span class="ytf-len">1:13</span>
-                </button>
+              <div class="lpc-tv">
+                <div class="ytf-frame" anvil:dom-node="yt_frame">
+                  <button type="button" class="ytf-cover" anvil:dom-node="yt_cover" aria-label="Play the Humbeat video (1:13)">
+                    <img src="_/theme/yt-cover.jpg" alt="" loading="lazy" decoding="async" width="960" height="540">
+                    <span class="ytf-play" aria-hidden="true"><svg viewBox="0 0 68 48" width="68" height="48"><path d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.3.3 34 .3 34 .3s-21.3 0-26.5 1.4a8.5 8.5 0 0 0-6 6C.1 13 .1 24 .1 24s0 11 1.4 16.3a8.5 8.5 0 0 0 6 6c5.2 1.4 26.5 1.4 26.5 1.4s21.3 0 26.5-1.4a8.5 8.5 0 0 0 6-6C67.9 35 67.9 24 67.9 24s0-11-1.4-16.3z" fill="#FF0033"/><path d="M45 24 27 14v20z" fill="#fff"/></svg></span>
+                    <span class="ytf-len">1:13</span>
+                  </button>
+                </div>
               </div>
               <p class="ytf-note">The video loads from YouTube when you press play.</p>
             </div>
@@ -46,40 +349,49 @@
 
       <section class="lp-section hb-how" id="how">
         <div class="ui-wrap">
-          <h2 class="hb-h2">From a hum to a finished song</h2>
-          <ol class="hb-steps">
-            <li>
-              <h3>Pick a style</h3>
-              <p>Eighteen styles start you with a real arrangement: drums, bass, chords and a hook, in the right tempo and key, with intro, verses, choruses and the transitions between them.</p>
-            </li>
-            <li>
-              <h3>Sing, hum or beatbox</h3>
-              <p>Record your voice over the song with a count-in and the words scrolling by. Hum a melody and it becomes notes. Beatbox and it becomes a drum part.</p>
-            </li>
-            <li>
-              <h3>Shape it in the ribbon</h3>
-              <p>Home, Insert, Record, Voice, Instrument, Effects, Song, Lyrics, Mix: tabs you already know how to use. Then mix it down to a WAV or a MIDI file.</p>
-            </li>
-          </ol>
-          <figure class="hb-diagram" aria-label="A hummed line turns into notes, and the notes into any instrument">
-            <svg viewBox="0 0 900 200" role="img" aria-hidden="true">
-              <path class="hd-wave" d="M20 120 C60 40 90 40 120 110 S180 170 210 90 S280 30 310 100 S360 150 380 120"/>
-              <path class="hd-arrow" d="M410 110 h60 m-14 -12 l14 12 l-14 12"/>
-              <rect class="hd-note" x="500" y="96" width="44" height="18"/><rect class="hd-note" x="552" y="76" width="44" height="18"/>
-              <rect class="hd-note" x="604" y="56" width="70" height="18"/><rect class="hd-note" x="682" y="86" width="44" height="18"/>
-              <path class="hd-arrow" d="M740 80 h40 m-14 -12 l14 12 l-14 12"/>
-              <g class="hd-tags"><rect x="800" y="30" width="86" height="28"/><rect x="800" y="66" width="86" height="28"/><rect x="800" y="102" width="86" height="28"/><rect x="800" y="138" width="86" height="28"/></g>
-              <g class="hd-txt"><text x="843" y="49">Piano</text><text x="843" y="85">Strings</text><text x="843" y="121">808</text><text x="843" y="157">Guitar</text></g>
-            </svg>
-            <figcaption>What you hum becomes notes in the song's key, and the notes can be played by any instrument.</figcaption>
-          </figure>
+          <div class="lpc-panel">
+            <p class="lpc-label"><svg aria-hidden="true"><use href="#lpc-star"/></svg>Three tracks</p>
+            <h2 class="hb-h2">From a hum to a finished song</h2>
+            <ol class="hb-steps">
+              <li>
+                <h3>Pick a style</h3>
+                <p>Eighteen styles start you with a real arrangement: drums, bass, chords and a hook, in the right tempo and key, with intro, verses, choruses and the transitions between them.</p>
+              </li>
+              <li>
+                <h3>Sing, hum or beatbox</h3>
+                <p>Record your voice over the song with a count-in and the words scrolling by. Hum a melody and it becomes notes. Beatbox and it becomes a drum part.</p>
+              </li>
+              <li>
+                <h3>Shape it in the ribbon</h3>
+                <p>Home, Insert, Record, Voice, Instrument, Effects, Song, Lyrics, Mix: tabs you already know how to use. Then mix it down to a WAV or a MIDI file.</p>
+              </li>
+            </ol>
+            <figure class="hb-diagram" aria-label="A hummed line turns into notes, and the notes into any instrument">
+              <svg viewBox="0 0 900 200" role="img" aria-hidden="true">
+                <path class="hd-wave" d="M20 120 C60 40 90 40 120 110 S180 170 210 90 S280 30 310 100 S360 150 380 120"/>
+                <path class="hd-arrow" d="M410 110 h60 m-14 -12 l14 12 l-14 12"/>
+                <rect class="hd-note" x="500" y="96" width="44" height="18"/><rect class="hd-note" x="552" y="76" width="44" height="18"/>
+                <rect class="hd-note" x="604" y="56" width="70" height="18"/><rect class="hd-note" x="682" y="86" width="44" height="18"/>
+                <path class="hd-arrow" d="M740 80 h40 m-14 -12 l14 12 l-14 12"/>
+                <g class="hd-tags"><rect x="800" y="30" width="86" height="28"/><rect x="800" y="66" width="86" height="28"/><rect x="800" y="102" width="86" height="28"/><rect x="800" y="138" width="86" height="28"/></g>
+                <g class="hd-txt"><text x="843" y="49">Piano</text><text x="843" y="85">Strings</text><text x="843" y="121">808</text><text x="843" y="157">Guitar</text></g>
+              </svg>
+              <figcaption>What you hum becomes notes in the song's key, and the notes can be played by any instrument.</figcaption>
+            </figure>
+          </div>
         </div>
       </section>
 
       <section class="lp-section hb-styles-poster">
         <div class="ui-wrap">
-          <h2 class="hb-h2">Every style, ready to play</h2>
-          <p class="hb-sub">Each one comes with its own drums, bass line, chords, vocal sound and song shape. <a href="#styles">See what makes each style</a>.</p>
+          <div class="lpc-styles-head">
+            <span class="lpc-big18" aria-hidden="true">18</span>
+            <div>
+              <p class="lpc-label"><svg aria-hidden="true"><use href="#lpc-star"/></svg>68 to 172 BPM</p>
+              <h2 class="hb-h2">Every style, ready to play</h2>
+              <p class="hb-sub">Each one comes with its own drums, bass line, chords, vocal sound and song shape. <a href="#styles">See what makes each style</a>.</p>
+            </div>
+          </div>
           <ul class="hb-poster">
             <li><a href="#styles/hopecore">Millennial Hopecore</a></li>
             <li><a href="#styles/mumble">Mumble Rap</a></li>
@@ -104,23 +416,27 @@
       </section>
 
       <section class="lp-section hb-voice">
-        <div class="ui-wrap hb-voice-in">
-          <div>
-            <h2 class="hb-h2">A voice menu, not a voice generator</h2>
-            <p>You sing; Humbeat makes it sound like the record you hear in your head. Every setting runs on your own device, on your own voice.</p>
+        <div class="ui-wrap">
+          <div class="lpc-panel hb-voice-in">
+            <div>
+              <p class="lpc-label"><svg aria-hidden="true"><use href="#lpc-star"/></svg>19 voice presets</p>
+              <h2 class="hb-h2">A voice menu, not a voice generator</h2>
+              <p>You sing; Humbeat makes it sound like the record you hear in your head. Every setting runs on your own device, on your own voice.</p>
+            </div>
+            <dl class="hb-voice-list">
+              <div><dt>Auto-tune</dt><dd>Snaps your pitch to the song's key. Retune speed goes from natural to the instant robotic snap of trap and mumble rap.</dd><span class="lpc-meter" style="--w:50%" aria-hidden="true"></span></div>
+              <div><dt>Harmony and choir</dt><dd>A second voice a third or fifth above you, or a three-voice choir, always in the key.</dd><span class="lpc-meter" style="--w:66%" aria-hidden="true"></span></div>
+              <div><dt>Character</dt><dd>Chipmunk to giant: move the voice's character without changing the note you sang.</dd><span class="lpc-meter" style="--w:40%" aria-hidden="true"></span></div>
+              <div><dt>Double, reverb, echo, grit</dt><dd>Stacked pop vocals, a stadium room, a hopecore haze, a metal scream, an old telephone.</dd><span class="lpc-meter" style="--w:72%" aria-hidden="true"></span></div>
+            </dl>
           </div>
-          <dl class="hb-voice-list">
-            <div><dt>Auto-tune</dt><dd>Snaps your pitch to the song's key. Retune speed goes from natural to the instant robotic snap of trap and mumble rap.</dd></div>
-            <div><dt>Harmony and choir</dt><dd>A second voice a third or fifth above you, or a three-voice choir, always in the key.</dd></div>
-            <div><dt>Character</dt><dd>Chipmunk to giant: move the voice's character without changing the note you sang.</dd></div>
-            <div><dt>Double, reverb, echo, grit</dt><dd>Stacked pop vocals, a stadium room, a hopecore haze, a metal scream, an old telephone.</dd></div>
-          </dl>
         </div>
       </section>
 
       <section class="lp-section">
         <div class="ui-wrap">
-          <h2 class="hb-h2">Questions</h2>
+          <p class="lpc-label"><svg aria-hidden="true"><use href="#lpc-star"/></svg>7 questions</p>
+          <h2 class="hb-h2">Straight answers about Humbeat</h2>
           <div class="lp-faq">
             <details><summary>Is it free?</summary><p>Yes. Making, recording, exporting and sharing songs is free. There are no ads.</p></details>
             <details><summary>Do I need to know music?</summary><p>No. A style gives you a finished-sounding song to start from; you change one thing at a time. The <a href="#learn">guide</a> explains tracks, chords, effects and song structure in plain words.</p></details>
@@ -136,7 +452,8 @@
       <section class="lp-section">
         <div class="ui-wrap">
           <div class="lp-band hb-band">
-            <div><h2>Got a tune stuck in your head?</h2><p>Hum it before it's gone.</p></div>
+            <svg class="lpc-spark" style="width:28px;height:28px;top:18px;right:24%" aria-hidden="true"><use href="#lpc-star"/></svg>
+            <div><h2>Hum that tune before it's gone.</h2><p>Open the studio. No account needed to try it.</p></div>
             <a class="ui-btn lg" href="#studio" anvil:name="band_link">Open the studio</a>
           </div>
         </div>

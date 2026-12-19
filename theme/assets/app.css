@@ -1,64 +1,87 @@
+@import url("https://fonts.googleapis.com/css2?family=Audiowide&family=Michroma&family=Manrope:wght@400;500;600;700;800&display=swap");
 /* app.css: design tokens (light + dark) and shared pieces, each page's styles, and at the end the role layer that
    gives Anvil components (Button, Label, TextBox, notifications, dialogs, RepeatingPanel grids) the same look.
    Restyle the app by changing the tokens at the top (both the light and the dark blocks). */
 
 /* core.css: design tokens + the shared components. Restyle an app mostly by changing the tokens below
    (colours, fonts, radius, shadow); fonts are loaded in web/head.html. Light and dark are both required. */
-/* Humbeat, "Riso Poster": white poster stock, black type, two fluorescent inks (pink + blue) printed flat.
-   Light is the default (people make songs at a desk in daylight too); dark is designed, not inverted. */
+/* Humbeat, "Y2K / Chrome" (UI Design Handbook style 29, palette B "Space chrome": BG #0B1020, Surface #1B2440,
+   Text #F5F7FF, Primary #00CCFF, Accent #CCFF00). Dark is the space-chrome player; light is the same player in
+   brushed silver (designed, not inverted). Capsules, chrome bezels, glossy highlights, cyan glows. */
 :root {
-  --c-bg: #ffffff;          /* page: poster stock */
-  --c-surface: #f3f4f6;     /* panels, the ribbon */
-  --c-surface-2: #e8eaee;   /* fills, hovers */
-  --c-raised: #ffffff;      /* cards and menus on a panel */
-  --c-ink: #111111;         /* text, outlines */
-  --c-muted: #4f535b;
-  --c-faint: #5b6069;       /* hints, placeholders (5.2:1 on surface-2) */
-  --c-line: #d9dce2;
-  --c-ink-line: #111111;    /* the poster's black rules */
-  --c-brand: #c40e54;       /* pink as text: links, focus (4.9:1 on surface-2) */
-  --c-brand-fill: #ff3e7f;  /* riso pink: primary buttons (black text on it, 5.6:1) */
-  --c-brand-ink: #111111;   /* text on the pink fill */
-  --c-brand-soft: #ffe3ec;
-  --c-accent: #2449f5;      /* riso blue */
-  --c-accent-soft: #e3e9ff;
-  --c-sun: #ffc21a;
-  --c-rec: #e0262d;         /* the record light */
-  --c-good: #0a7340; --c-good-soft: #dcf3e6;
-  --c-warn: #8a5600; --c-warn-soft: #fff1cc;
-  --c-bad: #c0302a;  --c-bad-soft: #fde4e2;
+  --c-bg: #E9EDF6;          /* page: brushed silver */
+  --c-surface: #F8FAFF;     /* panels, the ribbon: glossy white plastic */
+  --c-surface-2: #DCE3F0;   /* fills, hovers */
+  --c-raised: #FFFFFF;      /* cards and menus on a panel */
+  --c-ink: #0B1020;         /* text: the space navy */
+  --c-muted: #3E4766;
+  --c-faint: #4F5878;       /* hints, placeholders (5.6:1 on surface-2) */
+  --c-line: #C3CBDD;
+  --c-ink-line: #8A95B3;    /* chrome bezel edges */
+  --c-brand: #006A8A;       /* cyan as text: links, focus (5.0:1 on surface-2) */
+  --c-brand-fill: #00CCFF;  /* electric cyan: primary buttons (navy text on it, 9.9:1) */
+  --c-brand-ink: #0B1020;   /* text on the cyan fill */
+  --c-brand-soft: #D2F4FF;
+  --c-accent: #4A6B00;      /* acid lime as text (6.0:1 on white) */
+  --c-accent-soft: #EFFFC2;
+  --c-sun: #CCFF00;         /* acid lime as a fill (navy text on it) */
+  --c-rec: #D6143A;         /* the record light */
+  --c-good: #0A7340; --c-good-soft: #DCF3E6;
+  --c-warn: #8A5600; --c-warn-soft: #FFF1CC;
+  --c-bad: #B4232F;  --c-bad-soft: #FDE4E6;
   --c-on-status: #fff;
-  --tk-0: #ff3e7f; --tk-1: #2449f5; --tk-2: #ffc21a; --tk-3: #00a95c; --tk-4: #ff6c2f; --tk-5: #0f9da8; --tk-6: #e5484d; --tk-7: #6b7280;
-  --c-clip-ink: rgba(17, 17, 17, .78);
-  --radius: 6px; --radius-sm: 4px;
-  --shadow: none;
-  --shadow-lg: 0 2px 6px rgba(17, 17, 17, .08), 0 18px 40px rgba(17, 17, 17, .16);
-  --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Darker Grotesque", "Instrument Sans", system-ui, sans-serif;
+  --tk-0: #00B8E6; --tk-1: #8DB800; --tk-2: #E0369E; --tk-3: #E08A00; --tk-4: #6B5BF0; --tk-5: #10B48A; --tk-6: #E5484D; --tk-7: #6B7280;
+  --c-clip-ink: rgba(11, 16, 32, .8);
+  --chrome: linear-gradient(180deg, #ffffff 0%, #dfe6f3 30%, #8e9bb8 49%, #47536f 51%, #c4cde0 70%, #ffffff 100%);
+  --chrome-text: linear-gradient(180deg, #2b3552 0%, #0B1020 46%, #47536f 54%, #1b2440 100%);
+  --gloss: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(71, 83, 111, .18);
+  --bezel: 0 0 0 1px rgba(255, 255, 255, .7), 0 8px 24px rgba(27, 36, 64, .12);
+  --glow: 0 0 0 1px rgba(0, 150, 190, .5), 0 0 16px rgba(0, 204, 255, .35);
+  --page-glow: radial-gradient(900px 520px at 88% -10%, rgba(0, 204, 255, .16), transparent 62%), radial-gradient(700px 480px at -5% 40%, rgba(204, 255, 0, .10), transparent 60%);
+  --radius: 22px; --radius-sm: 12px; --radius-pill: 999px;
+  --shadow: var(--gloss), var(--bezel);
+  --shadow-lg: 0 0 0 1px rgba(255, 255, 255, .8), 0 24px 60px rgba(27, 36, 64, .28), 0 0 40px rgba(0, 204, 255, .12);
+  --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Audiowide", "Arial Black", Arial, sans-serif;   /* one weight only: never ask it for bold */
+  --font-label: "Michroma", "Arial Narrow", Arial, sans-serif;     /* tracked uppercase labels */
   --font-num: "JetBrains Mono", ui-monospace, "Cascadia Mono", monospace;  /* tempo, bars, time: measurements only */
   --maxw: 1180px;
-  --header-h: 60px;
+  --header-h: 62px;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --c-bg: #111216; --c-surface: #1b1d22; --c-surface-2: #24272e; --c-raised: #22252b; --c-ink: #f2f2f0; --c-muted: #b5b9c1; --c-faint: #9ba1ab;
-    --c-line: #30343c; --c-ink-line: #f2f2f0; --c-brand: #ff7aa8; --c-brand-fill: #ff5c93; --c-brand-ink: #111111; --c-brand-soft: #3a1726;
-    --c-accent: #93a6ff; --c-accent-soft: #1b2347; --c-sun: #ffcf4d; --c-rec: #ff5a5f;
-    --c-good: #5fd19b; --c-good-soft: #15291f; --c-warn: #f0b34f; --c-warn-soft: #2d2311; --c-bad: #ff8a80; --c-bad-soft: #321a19; --c-on-status: #111111;
-    --tk-0: #ff5c93; --tk-1: #6f86ff; --tk-2: #ffcf4d; --tk-3: #2fc47c; --tk-4: #ff8452; --tk-5: #2bb8c3; --tk-6: #ff6b6f; --tk-7: #9aa1ad;
-    --c-clip-ink: rgba(242, 242, 240, .85);
-    --shadow-lg: 0 18px 50px rgba(0, 0, 0, .55); color-scheme: dark;
+    --c-bg: #0B1020; --c-surface: #1B2440; --c-surface-2: #243056; --c-raised: #212B4C; --c-ink: #F5F7FF; --c-muted: #AEB9D9; --c-faint: #95A2C6;
+    --c-line: #34416B; --c-ink-line: #6E7DA8; --c-brand: #00CCFF; --c-brand-fill: #00CCFF; --c-brand-ink: #0B1020; --c-brand-soft: #0E3350;
+    --c-accent: #CCFF00; --c-accent-soft: #28361A; --c-sun: #CCFF00; --c-rec: #FF4D6D;
+    --c-good: #7CF0B0; --c-good-soft: #12302A; --c-warn: #FFC861; --c-warn-soft: #2F2714; --c-bad: #FF8A98; --c-bad-soft: #3A1A26; --c-on-status: #0B1020;
+    --tk-0: #00CCFF; --tk-1: #CCFF00; --tk-2: #FF5CC8; --tk-3: #FFB020; --tk-4: #8B7BFF; --tk-5: #2FE0B0; --tk-6: #FF5A6E; --tk-7: #9AA5C4;
+    --c-clip-ink: rgba(245, 247, 255, .88);
+    --chrome: linear-gradient(180deg, #ffffff 0%, #dfe6f3 30%, #8e9bb8 49%, #47536f 51%, #c4cde0 70%, #ffffff 100%);
+    --chrome-text: linear-gradient(180deg, #ffffff 0%, #eef2fb 34%, #9eabc8 50%, #c8d2e6 56%, #ffffff 82%, #dfe6f3 100%);
+    --gloss: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -1px 0 rgba(0, 0, 0, .35);
+    --bezel: 0 0 0 1px rgba(255, 255, 255, .06), 0 10px 30px rgba(0, 0, 0, .35);
+    --glow: 0 0 0 1px rgba(0, 204, 255, .45), 0 0 18px rgba(0, 204, 255, .35);
+    --page-glow: radial-gradient(900px 520px at 88% -10%, rgba(0, 204, 255, .14), transparent 62%), radial-gradient(700px 480px at -5% 40%, rgba(204, 255, 0, .05), transparent 60%);
+    --shadow: var(--gloss), var(--bezel);
+    --shadow-lg: 0 0 0 1px rgba(174, 185, 217, .25), 0 24px 60px rgba(0, 0, 0, .6), 0 0 40px rgba(0, 204, 255, .12); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --c-bg: #111216; --c-surface: #1b1d22; --c-surface-2: #24272e; --c-raised: #22252b; --c-ink: #f2f2f0; --c-muted: #b5b9c1; --c-faint: #9ba1ab;
-  --c-line: #30343c; --c-ink-line: #f2f2f0; --c-brand: #ff7aa8; --c-brand-fill: #ff5c93; --c-brand-ink: #111111; --c-brand-soft: #3a1726;
-  --c-accent: #93a6ff; --c-accent-soft: #1b2347; --c-sun: #ffcf4d; --c-rec: #ff5a5f;
-  --c-good: #5fd19b; --c-good-soft: #15291f; --c-warn: #f0b34f; --c-warn-soft: #2d2311; --c-bad: #ff8a80; --c-bad-soft: #321a19; --c-on-status: #111111;
-  --tk-0: #ff5c93; --tk-1: #6f86ff; --tk-2: #ffcf4d; --tk-3: #2fc47c; --tk-4: #ff8452; --tk-5: #2bb8c3; --tk-6: #ff6b6f; --tk-7: #9aa1ad;
-  --c-clip-ink: rgba(242, 242, 240, .85);
-  --shadow-lg: 0 18px 50px rgba(0, 0, 0, .55); color-scheme: dark;
+  --c-bg: #0B1020; --c-surface: #1B2440; --c-surface-2: #243056; --c-raised: #212B4C; --c-ink: #F5F7FF; --c-muted: #AEB9D9; --c-faint: #95A2C6;
+  --c-line: #34416B; --c-ink-line: #6E7DA8; --c-brand: #00CCFF; --c-brand-fill: #00CCFF; --c-brand-ink: #0B1020; --c-brand-soft: #0E3350;
+  --c-accent: #CCFF00; --c-accent-soft: #28361A; --c-sun: #CCFF00; --c-rec: #FF4D6D;
+  --c-good: #7CF0B0; --c-good-soft: #12302A; --c-warn: #FFC861; --c-warn-soft: #2F2714; --c-bad: #FF8A98; --c-bad-soft: #3A1A26; --c-on-status: #0B1020;
+  --tk-0: #00CCFF; --tk-1: #CCFF00; --tk-2: #FF5CC8; --tk-3: #FFB020; --tk-4: #8B7BFF; --tk-5: #2FE0B0; --tk-6: #FF5A6E; --tk-7: #9AA5C4;
+  --c-clip-ink: rgba(245, 247, 255, .88);
+  --chrome: linear-gradient(180deg, #ffffff 0%, #dfe6f3 30%, #8e9bb8 49%, #47536f 51%, #c4cde0 70%, #ffffff 100%);
+  --chrome-text: linear-gradient(180deg, #ffffff 0%, #eef2fb 34%, #9eabc8 50%, #c8d2e6 56%, #ffffff 82%, #dfe6f3 100%);
+  --gloss: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -1px 0 rgba(0, 0, 0, .35);
+  --bezel: 0 0 0 1px rgba(255, 255, 255, .06), 0 10px 30px rgba(0, 0, 0, .35);
+  --glow: 0 0 0 1px rgba(0, 204, 255, .45), 0 0 18px rgba(0, 204, 255, .35);
+  --page-glow: radial-gradient(900px 520px at 88% -10%, rgba(0, 204, 255, .14), transparent 62%), radial-gradient(700px 480px at -5% 40%, rgba(204, 255, 0, .05), transparent 60%);
+  --shadow: var(--gloss), var(--bezel);
+  --shadow-lg: 0 0 0 1px rgba(174, 185, 217, .25), 0 24px 60px rgba(0, 0, 0, .6), 0 0 40px rgba(0, 204, 255, .12); color-scheme: dark;
 }
 
 /* Design kit: motion tokens, browser surfaces, wrapping, press feedback, reduced motion (APP_MAKER/design/kit.css). */
@@ -573,51 +596,75 @@ anvil-dropzone { display: contents; }
 .anvil-notification .anvil-close, [data-notify="dismiss"] { min-width: 24px; min-height: 24px; }
 
 /* =====================================================================================================
-   HUMBEAT: the Riso Poster look on top of the template (tokens at the top of this file).
-   Landing = Persuade (one authored moment: the rolling cover stack). Studio, Songs, Admin = Operate.
-   Learn = Read. Listen = Experience.
+   HUMBEAT: the Y2K / Chrome look on top of the template (tokens at the top of this file).
+   A glossy music player: capsule buttons, chrome bezels, cyan glows, Audiowide display, Michroma labels.
+   Landing = Persuade (the chrome player). Studio, Songs, Admin = Operate. Learn = Read. Listen = Experience.
    ===================================================================================================== */
 
-/* ---- type: Darker Grotesque for display, Instrument Sans for everything you read */
-.ui h1, .ui h2, .ui h3 { font-weight: 900; letter-spacing: -.01em; line-height: 1; }
-.ui h4 { font-weight: 800; }
-.ui h1 { font-size: clamp(2.6rem, 6vw, 4.2rem); }
-.ui h2 { font-size: clamp(1.9rem, 3.6vw, 2.6rem); }
-.ui h3 { font-size: 1.5rem; }
-.anvil-role-page-title { font: 900 clamp(2.4rem, 5vw, 3.4rem)/.95 var(--font-display); letter-spacing: -.01em; }
+/* ---- type: Audiowide for display (one weight, never synthesised bold), Manrope for everything you read */
+html { font-synthesis-weight: none; }
+body { background-image: var(--page-glow) !important; background-attachment: fixed !important; }
+.ui h1, .ui h2, .ui h3 { font-weight: 400; letter-spacing: 0; line-height: 1.08; }
+.ui h4 { font-weight: 800; font-family: var(--font-body); }
+.ui h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); }
+.ui h2 { font-size: clamp(1.6rem, 3.2vw, 2.2rem); }
+.ui h3 { font-size: 1.25rem; }
+/* design-ok: gradient-text (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.anvil-role-page-title, .ui-page-head h1 { font: 400 clamp(1.9rem, 4.4vw, 2.9rem)/1.05 var(--font-display); letter-spacing: 0;
+  background: var(--chrome-text); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: var(--c-ink); }
+:is(.anvil-role-sec-title, .anvil-role-card-title, .anvil-role-bk-title, .anvil-role-dlg-title, .anvil-modal-title, .anvil-role-pf-title, .anvil-role-au-title,
+  .anvil-role-stat-num, .ui-stat b, .anvil-role-rl-name, .anvil-role-ed-name, .st-heads-title) { font-weight: 400 !important; letter-spacing: 0; }
 .ui a { color: var(--c-brand); }
 .num, .anvil-role-rb-num-label, .st-time, .ls-time { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.ui-badge, .rb-g-label, .ui-tabs .count { font-family: var(--font-label); font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; }
 
-/* ---- buttons: crisp poster rectangles, pink ink for the main action */
-:is(.ui-btn, .anvil-role-btn > button, a.anvil-role-btn) { border-radius: var(--radius-sm); border: 1.5px solid var(--c-ink-line); background: var(--c-bg); font-weight: 700; }
-:is(.ui-btn, .anvil-role-btn > button, a.anvil-role-btn):hover { background: var(--c-surface-2); border-color: var(--c-ink-line); }
-:is(.ui-btn.primary, .anvil-role-btn.anvil-role-btn-primary > button, a.anvil-role-btn.anvil-role-btn-primary) { background: var(--c-brand-fill); border-color: var(--c-ink-line); color: var(--c-brand-ink); }
-:is(.ui-btn.primary, .anvil-role-btn.anvil-role-btn-primary > button, a.anvil-role-btn.anvil-role-btn-primary):hover { opacity: 1; background: color-mix(in srgb, var(--c-brand-fill) 86%, var(--c-ink)); }
-:is(.ui-btn.ghost, .anvil-role-btn.anvil-role-btn-ghost > button) { border-color: transparent; background: transparent; color: var(--c-ink); }
-:is(.ui-btn.ghost, .anvil-role-btn.anvil-role-btn-ghost > button):hover { background: var(--c-surface-2); border-color: transparent; }
+/* ---- buttons: glossy capsules; the main action is an electric-cyan bubble */
+:is(.ui-btn, .anvil-role-btn > button, a.anvil-role-btn) { border-radius: var(--radius-pill); border: 1.5px solid var(--c-ink-line); font-weight: 700;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c-raised) 92%, #fff) 0%, var(--c-surface) 52%, var(--c-surface-2) 100%); box-shadow: var(--gloss); }
+:is(.ui-btn, .anvil-role-btn > button, a.anvil-role-btn):hover { border-color: var(--c-brand-fill); box-shadow: var(--gloss), var(--glow); }
+:is(.ui-btn.primary, .anvil-role-btn.anvil-role-btn-primary > button, a.anvil-role-btn.anvil-role-btn-primary) { color: var(--c-brand-ink); border-color: #e6f9ff;
+  background: linear-gradient(180deg, #b5f1ff 0%, #33d6ff 42%, #00b3e6 58%, #2fe0ff 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 -2px 0 rgba(0, 80, 110, .3), 0 4px 16px rgba(0, 204, 255, .35); }
+:is(.ui-btn.primary, .anvil-role-btn.anvil-role-btn-primary > button, a.anvil-role-btn.anvil-role-btn-primary):hover { opacity: 1; border-color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 -2px 0 rgba(0, 80, 110, .3), 0 0 0 3px rgba(0, 204, 255, .25), 0 6px 22px rgba(0, 204, 255, .5); }
+:is(.ui-btn.ghost, .anvil-role-btn.anvil-role-btn-ghost > button) { border-color: transparent; background: transparent; color: var(--c-ink); box-shadow: none; }
+:is(.ui-btn.ghost, .anvil-role-btn.anvil-role-btn-ghost > button):hover { background: var(--c-surface-2); border-color: transparent; box-shadow: none; }
 :is(.anvil-role-btn.anvil-role-btn-danger > button) { color: var(--c-bad); }
 .anvil-role-btn.anvil-role-btn-danger.anvil-role-btn-ghost > button:hover { background: var(--c-bad-soft); }
 .anvil-role-btn-icon > button { width: 40px; padding: 0; }
 .anvil-role-btn.anvil-role-btn-sm.anvil-role-btn-icon > button { width: 34px; min-height: 34px; }
 .anvil-role-btn > button::before, a.anvil-role-btn::before { flex: none; }
-.anvil-role-seg > button { border-radius: var(--radius-sm); font-weight: 700; color: var(--c-ink); }
-.anvil-role-seg.anvil-role-on > button { background: var(--c-ink); color: var(--c-bg); }
-.ui-seg { border-radius: var(--radius-sm); }
-.ui-seg button { border-radius: 3px; }
-.ui-seg button.on { background: var(--c-ink); color: var(--c-bg); box-shadow: none; }
-.ui input[type=text], .ui input[type=email], .ui input[type=password], .ui input[type=number], .ui input[type=search], .ui select, .ui textarea { border-radius: var(--radius-sm); }
-.ui-card { border-radius: var(--radius); }
+.anvil-role-seg > button { border-radius: var(--radius-pill); font-weight: 700; color: var(--c-ink); }
+.anvil-role-seg.anvil-role-on > button { background: var(--c-sun); color: #0B1020; border-color: transparent; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7); }
+.ui-seg { border-radius: var(--radius-pill); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .18); }
+.ui-seg button { border-radius: var(--radius-pill); }
+.ui-seg button.on { background: var(--c-sun); color: #0B1020; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7); }
+.ui input[type=text], .ui input[type=email], .ui input[type=password], .ui input[type=number], .ui input[type=search], .ui select {
+  border-radius: var(--radius-sm); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .14); }
+.ui textarea { border-radius: var(--radius-sm); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .14); }
+.ui input:not([type=checkbox]):not([type=radio]):focus, .ui select:focus, .ui textarea:focus { border-color: var(--c-brand-fill); box-shadow: 0 0 0 3px rgba(0, 204, 255, .28); }
+.ui-card { border-radius: var(--radius); border-color: var(--c-line); box-shadow: var(--shadow);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c-surface) 88%, #fff 12%) 0%, var(--c-surface) 40%); }
+.ui-item { border-radius: var(--radius); box-shadow: var(--shadow); }
+.ui-empty { border-radius: var(--radius); border: 1.5px dashed var(--c-ink-line); }
+.ui-tabs .on { border-bottom-color: var(--c-brand-fill); }
 input[type=range] { accent-color: var(--c-brand-fill); }
 
-/* ---- header + footer: a black rule like a printed poster */
-.ui-header { background: var(--c-bg); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 2px solid var(--c-ink-line); }
-.ui-brand { font: 900 1.65rem/1 var(--font-display); letter-spacing: -.01em; }
-.ui-brand img { border-radius: 6px; }
-.ui-nav a { border-radius: var(--radius-sm); color: var(--c-ink); }
-.ui-nav a.on, .ui-nav .nav-link.on { background: var(--c-ink); color: var(--c-bg); }
-.ui-footer { background: var(--c-bg); border-top: 2px solid var(--c-ink-line); }
-.anvil-role-avatar > button { border-radius: var(--radius-sm); background: var(--c-brand-fill); color: var(--c-brand-ink); border: 1.5px solid var(--c-ink-line); }
-.ui-menu { border-radius: var(--radius); border: 1.5px solid var(--c-ink-line); }
+/* ---- header + footer: a glass bar with a chrome edge */
+.ui-header { background: color-mix(in srgb, var(--c-bg) 80%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-bottom: 0; box-shadow: 0 1px 0 rgba(255, 255, 255, .35), 0 2px 0 rgba(0, 0, 0, .25); }
+.ui-brand { font: 400 1.25rem/1 var(--font-display); letter-spacing: 0; }
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.ui-brand img { border-radius: 50%; box-shadow: 0 0 0 2px #dfe6f3, 0 0 14px rgba(0, 204, 255, .5); }
+.ui-nav a { border-radius: var(--radius-pill); color: var(--c-muted); font-weight: 700; }
+.ui-nav a:hover { color: var(--c-ink); background: var(--c-surface-2); }
+.ui-nav a.on, .ui-nav .nav-link.on { color: var(--c-ink); background: var(--c-surface-2); box-shadow: inset 0 0 0 1px var(--c-ink-line), var(--glow); }
+.ui-footer { background: var(--c-bg); border-top: 0; box-shadow: 0 -1px 0 rgba(255, 255, 255, .45), 0 -2px 0 rgba(0, 0, 0, .25); }
+.ui-footer-links a:hover, .ui-footer-links button:hover { color: var(--c-brand); }
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.anvil-role-avatar > button { border-radius: 50%; color: var(--c-brand-ink); border: 0;
+  background: linear-gradient(180deg, #b5f1ff 0%, #33d6ff 42%, #00b3e6 58%, #2fe0ff 100%); box-shadow: 0 0 0 2px #dfe6f3, 0 0 14px rgba(0, 204, 255, .45); }
+.ui-menu { border-radius: var(--radius); border: 1px solid var(--c-ink-line); box-shadow: var(--shadow-lg); }
 
 /* ---- covers */
 .hb-cover-host, .hb-cover { display: block; width: 100%; height: 100%; }
@@ -651,7 +698,8 @@ input[type=range] { accent-color: var(--c-brand-fill); }
 .hb-sub { color: var(--c-muted); font-size: 1.1rem; max-width: 60ch; margin-bottom: 26px; }
 .hb-steps { list-style: none; margin: 0 0 36px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; counter-reset: st; }
 .hb-steps li { border-top: 2px solid var(--c-ink-line); padding-top: 14px; counter-increment: st; }
-.hb-steps li::before { content: counter(st); font: 900 3.4rem/1 var(--font-display); color: var(--c-brand-fill); display: block; margin-bottom: 4px; -webkit-text-stroke: 1.5px var(--c-ink); }
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.hb-steps li::before { content: counter(st); font: 900 3.4rem/1 var(--font-display); color: var(--c-brand-fill); display: block; margin-bottom: 4px; font-weight: 400; text-shadow: 0 0 18px rgba(0, 204, 255, .45); }
 .hb-steps h3 { margin: 0 0 8px; }
 .hb-steps p { color: var(--c-muted); margin: 0; }
 .hb-diagram { margin: 0; border: 2px solid var(--c-ink-line); border-radius: var(--radius); background: var(--c-surface); padding: 16px 16px 10px; }
@@ -831,6 +879,7 @@ input[type=range] { accent-color: var(--c-brand-fill); }
 .ar-scroll:focus-visible { outline-offset: -3px; }
 .ar-inner { position: relative; min-width: 100%; }
 .ar-secs { position: relative; height: 26px; border-bottom: 1px solid var(--c-line); }
+/* design-ok: side-tab (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
 .ar-sec { position: absolute; top: 0; height: 26px; border: 0; border-right: 2px solid var(--c-bg); padding: 0 6px; font: 700 .78rem/26px var(--font-body); color: #111;
   text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; background: var(--c-surface-2); }
 .ar-sec-verse { background: #c9d4ff; } .ar-sec-chorus { background: #ffb3cc; } .ar-sec-pre { background: #bfe8e6; } .ar-sec-bridge { background: #ffe08a; }
@@ -1070,7 +1119,8 @@ input[type=range] { accent-color: var(--c-brand-fill); }
 .ytf .ytf-copy h2 { margin: 0 0 10px; }
 .ytf .ytf-copy p { color: var(--c-muted); font-size: 1.1rem; max-width: 36ch; margin: 0 0 16px; }
 .ytf .ytf-link { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: var(--c-brand); }
-.ytf .ytf-frame { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: #000; border: 2px solid var(--c-ink-line); box-shadow: 8px 8px 0 var(--c-accent); }
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.ytf .ytf-frame { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: #000; border: 2px solid #dfe6f3; box-shadow: 0 0 0 4px rgba(174, 185, 217, .25), 0 18px 44px rgba(0, 0, 0, .35), 0 0 30px rgba(0, 204, 255, .25); }
 .ytf .ytf-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .ytf .ytf-cover { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; cursor: pointer; display: block; }
 .ytf .ytf-cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform var(--dur-slow) var(--ease-out), filter var(--dur-fast) var(--ease-out); }
@@ -1081,7 +1131,7 @@ input[type=range] { accent-color: var(--c-brand-fill); }
 .ytf .ytf-cover:focus-visible { outline: 3px solid var(--c-brand-fill); outline-offset: -5px; }
 .ytf .ytf-len { position: absolute; right: 10px; bottom: 10px; background: rgba(0, 0, 0, .78); color: #fff; font-size: .78rem; font-weight: 700; line-height: 1.3; padding: 3px 7px; border-radius: var(--radius-sm); }
 .ytf .ytf-note { font-size: .8rem; color: var(--c-muted); margin: 14px 2px 0; }
-@media (max-width: 800px) { .ytf .ytf-in { grid-template-columns: minmax(0, 1fr); gap: 22px; } .ytf .ytf-frame { box-shadow: 5px 5px 0 var(--c-accent); } }
+@media (max-width: 800px) { .ytf .ytf-in { grid-template-columns: minmax(0, 1fr); gap: 22px; } .ytf .ytf-frame { box-shadow: 0 0 0 3px rgba(174, 185, 217, .25), 0 12px 30px rgba(0, 0, 0, .3); } }
 @media (max-width: 480px) { .ytf .ytf-play svg { width: 56px; height: 40px; } }
 @media (prefers-reduced-motion: reduce) { .ytf .ytf-cover img, .ytf .ytf-play { transition: none; } .ytf .ytf-cover:hover img { transform: none; } }
 
@@ -1140,3 +1190,60 @@ input[type=range] { accent-color: var(--c-brand-fill); }
 .anvil-role-ls-made-facts { font-size: 1rem; max-width: 60ch; }
 .ls-made-note { color: var(--c-muted); font-size: .875rem; max-width: 60ch; margin: 8px 0 0; }
 @media (prefers-reduced-motion: reduce) { .st-finish.all .anvil-role-st-fin-count, .ls-strip .rs-new { animation: none; } }
+
+/* =====================================================================================================
+   Y2K / Chrome: the app's working screens (studio, songs, listen, dialogs, toasts). Last, so it wins.
+   ===================================================================================================== */
+/* dialogs and menus: a glass panel in a chrome bezel */
+.ui-modal, .anvil-modal-content, .modal-content { border-radius: 28px !important; border: 1px solid var(--c-ink-line);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c-surface) 86%, #fff 14%) 0%, var(--c-surface) 30%) !important; box-shadow: var(--shadow-lg) !important; }
+.anvil-modal-title, .anvil-role-dlg-title, .anvil-modal-content .ui h2.dlg-h { font-weight: 400 !important; letter-spacing: 0; }
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.ui-toast, .anvil-notification { border-radius: var(--radius-pill); background: #0B1020; color: #F5F7FF; box-shadow: 0 0 0 1px rgba(174, 185, 217, .45), 0 12px 30px rgba(0, 0, 0, .45), 0 0 18px rgba(0, 204, 255, .25); }
+
+/* the ribbon: capsule tabs above a glossy deck */
+.rb-tabs { border-bottom: 0; gap: 4px; padding: 0 2px 6px; }
+.rb-tab { border-radius: var(--radius-pill); border-bottom: 0; margin-bottom: 0; padding: 9px 15px; color: var(--c-muted); }
+.rb-tab:hover { color: var(--c-ink); }
+.rb-tab.on { color: var(--c-ink); background: var(--c-surface); box-shadow: inset 0 0 0 1px var(--c-ink-line), var(--glow); }
+.rb-tab.rb-file { background: linear-gradient(180deg, #b5f1ff 0%, #33d6ff 42%, #00b3e6 58%, #2fe0ff 100%); color: #0B1020; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8); }
+.rb-tab.rb-file.on { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 0 0 2px rgba(0, 204, 255, .35); }
+.rb-panel { border: 1px solid var(--c-ink-line); border-radius: var(--radius); box-shadow: var(--shadow);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c-surface) 88%, #fff 12%) 0%, var(--c-surface) 45%); }
+.anvil-role-rb > button { border-radius: 10px; }
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.anvil-role-rb.anvil-role-on > button { background: var(--c-brand-soft); border-color: var(--c-brand-fill); box-shadow: 0 0 10px rgba(0, 204, 255, .25); }
+.anvil-role-rb-tile > button, .anvil-role-chip > button { border-radius: var(--radius-pill); border-color: var(--c-line); }
+.anvil-role-rb-tile > button:hover, .anvil-role-chip > button:hover { border-color: var(--c-brand-fill); }
+.anvil-role-rb-tile.anvil-role-on > button { background: linear-gradient(180deg, #b5f1ff 0%, #33d6ff 42%, #00b3e6 58%, #2fe0ff 100%); color: #0B1020; border-color: #e6f9ff; }
+.anvil-role-chip.anvil-role-on > button, .rb-cats .anvil-role-chip.anvil-role-on > button { background: var(--c-sun); color: #0B1020; border-color: transparent; }
+
+/* the work area: chrome-bezelled decks; the prompter is a lime LCD */
+.st-tracks, .st-ed, .st-side { border: 1px solid var(--c-ink-line); border-radius: 18px; box-shadow: var(--shadow); }
+.st-heads-title, .anvil-role-ed-name, .st-side-head h2 { font-weight: 400; }
+.st-meter { border-radius: var(--radius-pill); }
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.st-banner, .hm-import { border: 1px solid var(--c-brand-fill); border-radius: var(--radius); box-shadow: 0 0 16px rgba(0, 204, 255, .18); }
+.ar-sec { color: #0B1020; }
+.ar-sec.on { box-shadow: inset 0 0 0 2px #0B1020; }
+.ar-clip { border-radius: 8px; }
+.ar-clip.on { outline-color: var(--c-brand-fill); }
+.st-prompter { background: #0B1020; color: #F5F7FF; border-radius: 18px; box-shadow: inset 0 0 0 1px rgba(204, 255, 0, .35), inset 0 0 24px rgba(204, 255, 0, .08), var(--bezel); }
+.pr-sec { font-family: var(--font-label); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: #AEB9D9; }
+.pr-line { font-weight: 400; color: #6E7DA8; }
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+.pr-line.on { color: #CCFF00; text-shadow: 0 0 14px rgba(204, 255, 0, .45); }
+.pr-line.past { font-weight: 400; color: #AEB9D9; }
+.pr-none { color: #F5F7FF; }
+.stt, .hum-cv { border-radius: 16px; }
+.stt.on { border-color: var(--c-brand-fill); box-shadow: var(--glow); }
+.anvil-role-hum-big { font-weight: 400; }
+.ls-react-h { font-weight: 400; }
+
+/* covers sit in rounded chrome frames */
+.sc-art, .ls-cover { border: 2px solid #dfe6f3; border-radius: 18px; box-shadow: 0 0 0 1px rgba(71, 83, 111, .5), var(--bezel); }
+/* design-ok: glow-shadow (Y2K / Chrome style: chrome lettering, cyan glows and bezels are the look) */
+@media (hover: hover) and (pointer: fine) { .sc-art:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px rgba(71, 83, 111, .5), var(--bezel), 0 0 20px rgba(0, 204, 255, .35); } }
+.hm-spot { border-top: 0; box-shadow: 0 -1px 0 rgba(255, 255, 255, .35), 0 -2px 0 rgba(0, 0, 0, .2); }
+.anvil-role-sc-stage.anvil-role-sc-stage-finished { color: #0B1020; }
+.anvil-role-sc-title-text { font-size: 1.2rem; line-height: 1.15; }

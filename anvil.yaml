@@ -1,5 +1,20 @@
 allow_embedding: false
 db_schema:
+  visit_days:
+    client: none
+    columns:
+    - admin_ui: {order: 0, width: 140}
+      name: day
+      type: string
+    - admin_ui: {order: 1, width: 120}
+      name: visits
+      type: number
+    - admin_ui: {order: 2, width: 120}
+      name: signed_in
+      type: number
+    indexes: []
+    server: full
+    title: Visits per day
   app_settings:
     client: none
     columns:

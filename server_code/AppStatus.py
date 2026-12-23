@@ -11,6 +11,8 @@
 Errors come from the `error_log` table: the browser reports every uncaught error (session_guard.py ->
 log_client_error), including server errors that reached the page, with the session, page and signed-in user.
 Anvil's own App Logs (in the editor) stay the full record; this table keeps the newest KEEP_ERRORS rows.
+"people" = the real users: demo, admin and test accounts left out (_left_out), emails partly hidden. "visits" = the
+`visit_days` table, one row per day, fed by client_code/visit_count.py -> count_visit; nothing about the visitor is kept.
 Every section is optional: a table or column an app doesn't have is skipped, never an error.
 Same file in every app: APP_MAKER/template-forms/server_code/AppStatus.py (tools/app_status_rollout.py copies it).
 """
@@ -31,7 +33,7 @@ import anvil.tables as tables
 
 from . import AdminAccess
 
-VERSION = "2026-11-16b"
+VERSION = "2026-12-23"
 # Addanapp's status-signing key (public half). Sign: APP_MAKER/addanapp-forms server_code/AppHealth.py.
 SIGNING_KEY_N = int(
     "9f562d9db915999c686ba722c5b9513304ebe79a98968863f64d0dd590ce6c19"
@@ -46,6 +48,9 @@ SIGNING_KEY_E = 65537
 SIGNATURE_MAX_AGE = 300     # seconds; the signed host stops a signature for one app working on another
 _SHA256_PREFIX = bytes.fromhex("3031300d060960864801650304020105000420")
 KEEP_ERRORS = 1000          # error_log keeps the newest rows only (data table rows count towards the plan)
+MAX_PEOPLE = 200            # real accounts listed in the report (latest visit first); the counts cover everyone
+TEST_DOMAINS = {"example.com", "example.org", "example.net", "claude.com", "anthropic.com"}   # made-up or Claude's
+TEST_ENDINGS = (".example", ".test", ".invalid", ".localhost")
 PER_SESSION_LIMIT = 30      # browser error reports per session per hour
 
 
@@ -215,6 +220,87 @@ def _users(now):
     return out
 
 
+def _value(row, name):
+    try:
+        return row[name]
+    except Exception:  # this app's users table doesn't have the column
+        return None
+
+
+def _canonical(email):
+    """One address per mailbox: ana+test@gmail.com and a.na@gmail.com are ana@gmail.com."""
+    local, _, domain = str(email or "").strip().lower().rpartition("@")
+    local = local.split("+")[0]
+    if domain in ("gmail.com", "googlemail.com"):
+        local, domain = local.replace(".", ""), "gmail.com"
+    return local + "@" + domain
+
+
+def _own_addresses():
+    return {_canonical(e) for e in AdminAccess.admin_emails()}
+
+
+def _left_out(user, own=None):
+    """Why an account isn't a real user: "demo", "admin" (ticked, or an admin_emails address, +tags too), "test"; or None.
+    own = _own_addresses(), read once by callers that go through many users."""
+    if _value(user, "is_demo"):
+        return "demo"
+    email = _canonical(_value(user, "email"))
+    if _value(user, "is_admin") or email in (_own_addresses() if own is None else own):
+        return "admin"
+    domain = email.rpartition("@")[2]
+    if domain in TEST_DOMAINS or domain.endswith(TEST_ENDINGS):
+        return "test"
+    return None
+
+
+def _mask(email):
+    local, _, domain = str(email or "").strip().rpartition("@")
+    return (local[:2] if len(local) > 3 else local[:1]) + "***@" + domain
+
+
+def _people(now):
+    t = _table("users")
+    if t is None:
+        return {"available": False}
+    left, people, own = collections.Counter(), [], _own_addresses()
+    for u in t.search():
+        why = _left_out(u, own)
+        if why:
+            left[why] += 1
+            continue
+        joined = _aware(_value(u, "signed_up"))
+        seen = [s for s in (_aware(_value(u, c)) for c in ("last_login", "last_seen")) if isinstance(s, dt.datetime)]
+        last = max(seen) if seen else joined
+        people.append({"joined": joined, "last": last,
+                       "tag": hashlib.sha256(("account|" + _canonical(u["email"])).encode()).hexdigest()[:16],
+                       "email": _mask(u["email"])})
+    people.sort(key=lambda p: p["last"].timestamp() if p["last"] else 0, reverse=True)
+
+    def within(field, days):
+        return sum(1 for p in people if p[field] and now - p[field] <= dt.timedelta(days=days))
+
+    return {"available": True, "real": len(people), "left_out": dict(left),
+            "new_7d": within("joined", 7), "new_30d": within("joined", 30),
+            "active_7d": within("last", 7), "active_30d": within("last", 30),
+            "accounts": [dict(p, joined=_iso(p["joined"]), last=_iso(p["last"])) for p in people[:MAX_PEOPLE]]}
+
+
+def _visits(now):
+    t = _table("visit_days")
+    if t is None:
+        return {"available": False, "note": "No visit_days table yet: accept the schema change in the Anvil editor."}
+    days = {r["day"]: (r["visits"] or 0, r["signed_in"] or 0) for r in t.search()}
+
+    def total(n, i=0):
+        since = (now.date() - dt.timedelta(days=n - 1)).isoformat()
+        return sum(v[i] for d, v in days.items() if d and d >= since)
+
+    start = (now.date() - dt.timedelta(days=29)).isoformat()
+    return {"available": True, "today": total(1), "7d": total(7), "30d": total(30), "signed_in_30d": total(30, 1),
+            "since": min(days) if days else None, "by_day_30d": {d: v[0] for d, v in sorted(days.items()) if d >= start}}
+
+
 def _database():
     started = time.time()
     per_table, total = {}, 0
@@ -313,7 +399,8 @@ def build_report(error_limit=20):
     now = _now()
     started = time.time()
     report = {"app": _app_info(now)}
-    for key, fn in (("users", lambda: _users(now)), ("database", _database),
+    for key, fn in (("users", lambda: _users(now)), ("people", lambda: _people(now)),
+                    ("visits", lambda: _visits(now)), ("database", _database),
                     ("errors", lambda: _errors(now, error_limit)), ("background_tasks", lambda: _background_tasks(now)),
                     ("feedback", _feedback)):
         try:
@@ -382,6 +469,32 @@ def log_client_error(kind=None, message=None, traceback=None, page=None):
               traceback=_clip(traceback, 4000), page=_clip(page, 300), session=_session_tag(), user=user)
     if random.random() < 0.05:
         _prune(t)
+    return True
+
+
+@tables.in_transaction
+def _add_visit(day, signed_in):
+    t = app_tables.visit_days
+    row = t.get(day=day) or t.add_row(day=day, visits=0, signed_in=0)
+    row["visits"] = (row["visits"] or 0) + 1
+    if signed_in:
+        row["signed_in"] = (row["signed_in"] or 0) + 1
+
+
+@anvil.server.callable
+def count_visit():
+    """One visit (visit_count.py, open to everyone): +1 on today's row, once per session and day. Only the number is kept."""
+    if _table("visit_days") is None:
+        return False
+    session = typing.cast(dict, anvil.server.session)
+    day = _now().date().isoformat()
+    if session.get("visit_day") == day:
+        return False
+    session["visit_day"] = day
+    user = anvil.users.get_user()
+    if user is not None and _left_out(user):
+        return False
+    _add_visit(day, user is not None)
     return True
 
 

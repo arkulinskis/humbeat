@@ -121,6 +121,44 @@ assert e["last_24h"] == e["stored"] == AppStatus.PER_SESSION_LIMIT + 1 and len(e
 assert e["users_with_errors_7d"] == 1 and e["top_7d"][0]["kind"] == "Spam"
 assert any(r["user"] == "ana2@example.com" for r in call("admin_status_report", 200)["errors"]["recent"])
 
+# ---- real users: demo, admin and test accounts are left out, emails partly hidden
+def left_out(email, **kw):
+    return AppStatus._left_out(dict({"email": email}, **kw))
+
+
+assert left_out("x@example.com") == "test" and left_out("claude@claude.com") == "test"
+assert left_out("a@real.org", is_demo=True) == "demo" and left_out("a@real.org", is_admin=True) == "admin"
+anvil.secrets.SECRETS["admin_emails"] = "the.boss@gmail.com"
+assert left_out("theboss+client@gmail.com") == "admin", "the admin's own +tag / dotted addresses"
+assert left_out("notexample@myexample.com") is None and left_out(None) is None
+anvil.secrets.SECRETS["admin_emails"] = "boss@example.com, second@example.com"
+before = call("admin_status_report")["people"]
+real = person("jordan.lee@realmail.org", last_login=now)
+old = T.users.add_row(email="kim@realmail.org", enabled=True, signed_up=now - dt.timedelta(days=90),
+                      last_login=now - dt.timedelta(days=60))
+rep = call("admin_status_report")
+p = rep["people"]
+assert before["real"] == 0 and before["left_out"]["test"] >= 1, before
+assert (p["real"], p["new_30d"], p["active_7d"], p["active_30d"]) == (2, 1, 1, 1), p
+assert [a["email"] for a in p["accounts"]] == ["jo***@realmail.org", "k***@realmail.org"]
+assert "jordan.lee" not in json.dumps(p) and len({a["tag"] for a in p["accounts"]}) == 2
+
+# ---- visits: once per session and day, not for admins/test accounts, only a number is kept
+as_user(real)
+assert call("count_visit") is True and call("count_visit") is False, "one visit per session and day"
+as_user(ana)
+assert call("count_visit") is False, "a test account isn't a visitor"
+as_user(admin)
+assert call("count_visit") is False, "nor is an admin"
+as_user(None)
+anvil.server.session.pop("visit_day", None)
+assert call("count_visit") is True, "signed out counts too"
+T.visit_days.add_row(day=(now.date() - dt.timedelta(days=10)).isoformat(), visits=5, signed_in=0)
+as_user(admin)
+v = call("admin_status_report")["visits"]
+assert (v["today"], v["7d"], v["30d"], v["signed_in_30d"]) == (2, 2, 7, 1), v
+assert set(dict(T.visit_days.search()[0])) == {"day", "visits", "signed_in"}, "no visitor details in the table"
+
 # ---- the web address: admins only
 endpoint = anvil.server.ENDPOINTS["/admin/status"]
 as_user(ana)
@@ -173,8 +211,8 @@ anvil.secrets.SECRETS["admin_emails"] = "boss@example.com, third@example.com"
 as_user(listed)
 assert call("admin_status_report")["users"]["total"] >= 4 and listed["is_admin"] is True
 
-# ---- permission flags: only log_client_error is open to everyone
+# ---- permission flags: only log_client_error and count_visit are open to everyone
 if hasattr(anvil.server, "CALLABLES"):
     assert anvil.server.CALLABLES["admin_status_report"][1]
-    assert not anvil.server.CALLABLES["log_client_error"][1]
+    assert not anvil.server.CALLABLES["log_client_error"][1] and not anvil.server.CALLABLES["count_visit"][1]
 print("ALL OK (app status)")

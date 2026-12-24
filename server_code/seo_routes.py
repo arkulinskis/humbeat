@@ -73,7 +73,94 @@ SEO = {
  ],
  "free": True,
  "site": "https://humbeat.arvifun.com",
- "updated": "2026-12-09",
+ "guides": [
+  {
+   "path": "/hum-to-midi",
+   "title": "How to turn humming into MIDI notes",
+   "description": "Turn a hummed melody into MIDI: how pitch detection works, how to hum so the notes come out clean, how to fix mistakes, and what to do with the file.",
+   "intro": [
+    "The tune arrives in the shower and is gone by breakfast. Humming it into a recorder saves the sound. Turning it into MIDI saves the notes, so any instrument can play them."
+   ],
+   "sections": [
+    {
+     "h2": "What hum to MIDI does",
+     "paras": [
+      "Software listens for the pitch of your voice many times a second, groups steady pitches into notes and writes down when each starts and stops. MIDI holds those notes, not your voice, so you can change the instrument, key or speed later."
+     ]
+    },
+    {
+     "h2": "Hum so it works",
+     "paras": [],
+     "table": {
+      "head": [
+       "Do",
+       "Why"
+      ],
+      "rows": [
+       [
+        "Sing \"da\" or \"doo\" for each note",
+        "The consonant shows where a note begins"
+       ],
+       [
+        "Record in a quiet room, close to the mic",
+        "Noise is read as wrong notes"
+       ],
+       [
+        "Use headphones",
+        "Otherwise the backing track is recorded too"
+       ],
+       [
+        "Hold notes steadily",
+        "Slides and wobble become extra notes"
+       ],
+       [
+        "Hum one note at a time",
+        "Most tools can follow only one voice"
+       ],
+       [
+        "Stay in a comfortable range",
+        "Very low humming is hard to detect"
+       ]
+      ]
+     }
+    },
+    {
+     "h2": "Fix it afterwards",
+     "paras": [
+      "Some notes will be wrong. Snap the melody to the song's key and to the beat first, since that solves most of it. Then open the piano roll, delete the tiny stray notes and drag the odd one up or down. Don't correct everything: slightly late notes can be the charm of the tune."
+     ]
+    },
+    {
+     "h2": "Where to go next",
+     "paras": [
+      "Try the melody on piano, then on something unexpected, like strings or a bass. Add chords underneath and repeat the best two bars: that may be your hook."
+     ]
+    },
+    {
+     "h2": "In Humbeat",
+     "paras": [
+      "Humbeat does this in the browser for free. Hum over a full arrangement in one of 18 styles; it finds the notes, snaps them to the key and timing, and plays them on any of 26 instruments. Beatbox and it becomes a drum part. Export a MIDI file, a WAV or a share link."
+     ]
+    }
+   ],
+   "faq": [
+    [
+     "Can I convert humming to MIDI for free?",
+     "Yes. Humbeat is free, runs in the browser and works without an account."
+    ],
+    [
+     "Can I open the MIDI file in other music software?",
+     "Yes. MIDI is a standard format that music programs and most notation programs can open."
+    ]
+   ]
+  }
+ ],
+ "hub": [
+  "ArviFun",
+  "https://arvifun.com/",
+  "Games, creative studios and apps for doing things together with friends and family."
+ ],
+ "updated": "2026-12-23",
  "icon": "icon-512.png",
  "colors": {
   "bg": "#ffffff",
@@ -158,6 +245,8 @@ def llms_txt(o):
     pages = [[g["title"], g["path"]] for g in guides()] + list(s.get("pages") or [])
     if pages:  # more pages worth reading: [title, path]
         out += ["## Pages", ""] + ["- [%s](%s%s)" % (n, o, p) for n, p in pages] + [""]
+    for sec in s.get("hub_sections") or []:
+        out += ["## %s" % sec["name"], ""] + ["- [%s](%s): %s" % (n, u, d) for n, u, d in sec["apps"]] + [""]
     if s.get("same_as"):
         out += ["## %s elsewhere" % s["name"], ""] + ["- %s" % u for u in s["same_as"]] + [""]
     if s.get("keywords"):
@@ -329,9 +418,22 @@ Questions: <a href="mailto:arkvital@outlook.com">arkvital@outlook.com</a>. A sho
        "desc": e(s["description"]), "kw": e(", ".join(s.get("keywords", []))), "o": e(o), "icon": e(s.get("icon", "og-image.png")),
        "ld": _ld(o), "style": _style(), "title": e(s["title"]), "paras": paras, "who": who,
        "dis": ("<p>%s</p>" % e(s["disambiguation"])) if s.get("disambiguation") else "",
-       "guide_block": _guide_list(o) + "\n" if guides() else "",
+       "guide_block": (_guide_list(o) + "\n" if guides() else "") + _apps_list() + _hub_link(),
        "feat_block": ("<h2>What you can do</h2><ul>%s</ul>" % feats) if feats else "",
        "faq_block": ("<h2>Questions</h2>%s" % faq) if faq else ""}
+
+
+def _apps_list():
+    """Hub sites only (from portfolio.json): plain links to every app of the hub, so crawlers find them without JavaScript."""
+    e = html.escape
+    return "".join("<h2>%s</h2><ul>%s</ul>\n" % (e(sec["name"]), "".join(
+        '<li><a href="%s">%s</a>: %s</li>' % (e(u), e(n), e(d)) for n, u, d in sec["apps"])) for sec in SEO.get("hub_sections") or [])
+
+
+def _hub_link():
+    """Apps that belong to a hub (portfolio.json): one plain link back to it."""
+    h, e = SEO.get("hub"), html.escape
+    return '<p>%s is part of <a href="%s">%s</a>: %s</p>\n' % (e(SEO["name"]), e(h[1]), e(h[0]), e(h[2])) if h else ""
 
 
 def _guide_list(o, skip=None):

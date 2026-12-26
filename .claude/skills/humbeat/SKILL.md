@@ -20,10 +20,9 @@ the server. Areas: Landing, Songs (#home), Studio, Styles, Learn (production gui
 
 **What the user wants:** "make any kind of song in a very simple ribbon style UI on top like Microsoft Word"; styles from
 millennial hopecore, mumble rap and heavy metal to MJ / Britney / Taylor-era pop; record the voice (no generation), a voice
-modification menu like auto-tune; sing / hum notes that become MIDI for any instrument. Design direction they chose:
-**Riso Poster** (white stock, black type, riso pink #ff3e7f fills with black text, riso blue #2449f5, yellow #ffc21a;
-Darker Grotesque 700-900 for display, Instrument Sans body, JetBrains Mono only for tempo / bars / time; 4-6 px radii,
-2 px black rules, flat colour, halftone dots on covers only). Style names never use artists' names. Claude assumes
+modification menu like auto-tune; sing / hum notes that become MIDI for any instrument. Design direction: **Y2K / Chrome** since 2026-12-19
+(user-approved, replaced Riso Poster: navy #0B1020, cyan #00CCFF, acid lime #CCFF00, silver; Audiowide display, Michroma labels, Manrope body);
+the song covers are still riso prints. New Dawn (2026-12-25): open sections, no box after box, the song relief in 3D as the centrepiece. Style names never use artists' names. Claude assumes
 details and builds; Claude deploys. Mobile-first: every page must fit 390 px. Light and dark.
 
 ## Workflow for any change
@@ -61,6 +60,17 @@ theme/assets/              app.css (tokens + pages + the role layer), icons.css 
                            (loading spinner), icon.svg + PNGs (tools/make_icons.py)
 tools/                     check.py, assets.py, build_icons.py, make_icons.py, ui_test.py + ui/, live/drive.mjs, testing/
 ```
+
+## Keeping songs safe, 3D and exports (New Dawn, 2026-12-25)
+
+- `hb-safe.js` (HB.safe): IndexedDB `humbeat-safe` with the recording journal, unsaved copies per tab, guest song and versions. `hb-studio.js`
+  owns the save state machine: `S.save`, `S.saveState`, `S.notice` (one question at a time under the ribbon), `S.guard`, `S.findBackups`.
+  Never swallow a failed write: show it with `notice`. `save_song(id, doc, base)` refuses when `doc.rev` on the server is newer.
+- `hb-nd.js`: `HB.relief(el, st, {dark, onSeek})` on any Studio/Player/Duet, `HB.reliefDemo` on the landing. Building it blocks the page for a
+  moment, so it calls `A.cushion(sec)` first; `A.late` counts notes that came too late (must stay 0 on real devices).
+- Exports: `st.exportSong({format, kbps, target, section})`; `node tools/testing/export_test.js` measures loudness, peaks and lengths.
+- `HB.previewGenre` and the landing's example stop each other (`HB.endPreview`, `HB.demo.stop`).
+- `Duets.py`: `get_duet` is public by design (the link is the key); sending needs an account; `take_back_duet` deletes the file.
 
 ## How things are done here
 

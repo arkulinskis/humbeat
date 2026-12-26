@@ -11,7 +11,7 @@ class MyTake(MyTakeTemplate):
         super().__init__(**properties)
         it = self.item
         gone = bool(it.get("remote"))
-        self.name_label.text = "Sent take" if gone else "Take %d" % it["n"]
+        self.name_label.text = "With your friend" if gone else "Take %d" % it["n"]
         self.meta_label.text = " · ".join([b for b in ["%d s" % int(it["sec"]), it.get("where") or "", "your friend added it to the song" if it.get("used") else
                                                        ("sent" if it.get("sent") or gone else "only on this device")] if b])
         self.pick_button.visible = not gone

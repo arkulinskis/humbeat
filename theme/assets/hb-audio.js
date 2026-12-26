@@ -657,6 +657,7 @@
   A.late = { n: 0, max: 0 };
   A.cushion = function (sec) { if (!P.playing) return; var was = P.ahead; P.ahead = sec; tick(); P.ahead = was; };
   A.ahead = function (sec) { P.ahead = sec; };
+  A.heavy = false;  // true while a 3D view is being made: a song started now gets its first seconds scheduled at once
 
   // play(doc, fromBeat, {metronome, countIn (beats), takeBuffer(track, takeId), onEnd, loopAll})
   A.play = function (doc, from, opts) {
@@ -669,7 +670,7 @@
     for (var i = 0; i < count; i++) click(ctx, ctx.destination, ctx.currentTime + lead + i * spb, i === 0);
     P.segs = [{ ctx0: t0, beat0: from || 0, scheduledTo: from || 0 }];
     P.next = from || 0; P.countFrom = from || 0;
-    tick();
+    if (A.heavy) A.cushion(4 + count * spb); else tick();
     P.timer = root.setInterval(tick, 25);
     return t0;
   };
@@ -731,9 +732,15 @@
     }
     var g = makeGraph(off, doc, off.destination);
     if (opts.solo) g.fxBus.gain.value = 0;
-    var timeOf = function (b) { return 0.05 + (b - from) * spb; };
-    for (var b = from; b < to; b += 4) scheduleRange(g, doc, b, Math.min(b + 4, to), timeOf, { takeBuffer: opts.takeBuffer, first: b === from });
-    return off.startRendering();
+    var timeOf = function (b) { return 0.05 + (b - from) * spb; }, fail = null;
+    var part = function (b) { scheduleRange(g, doc, b, Math.min(b + 4, to), timeOf, { takeBuffer: opts.takeBuffer, first: b === from }); };
+    // Every sound that exists costs time in every moment of the mix, so a long song made all at once gets slower and slower.
+    // Where the browser can pause the mixdown, each bar is added two bars before it is heard; Firefox can't, and gets all of it at once.
+    for (var b = from; b < to; b += 4) {
+      if (!off.suspend || b < from + 12 || opts.allAtOnce) { part(b); continue; }
+      (function (b) { off.suspend(timeOf(b - 8)).then(function () { try { part(b); if (opts.progress) opts.progress((b - 8 - from) / (to - from)); } catch (e) { console.warn('mixdown', b, e); fail = fail || e; } off.resume(); }); })(b);
+    }
+    return off.startRendering().then(function (buf) { if (fail) throw fail; return buf; });
   };
   A.wav = function (buffer) {
     var ch = buffer.numberOfChannels, n = buffer.length, sr = buffer.sampleRate, bytes = 44 + n * ch * 2;

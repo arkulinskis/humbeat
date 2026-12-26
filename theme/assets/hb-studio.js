@@ -929,7 +929,7 @@
     if (o.section) d.sections.forEach(function (s) { if (s.id === o.section) { sec = s; from = st.sectionStart(s.id); to = from + s.bars * 4; } });
     st._exporting = true; st.setStatus('Mixing ' + (sec ? sec.name : 'your song') + '...'); st.prepareVoices();
     var fin = function (r) { st._exporting = false; return r; };
-    return A.render(d, { takeBuffer: st.takeBuffer.bind(st), from: from, to: to }).then(function (buf) {
+    return A.render(d, { takeBuffer: st.takeBuffer.bind(st), from: from, to: to, progress: function (x) { st.setStatus('Mixing ' + (sec ? sec.name : 'your song') + '... ' + Math.round(x * 100) + '%'); } }).then(function (buf) {
       var ch = [buf.getChannelData(0).slice(), buf.getChannelData(1).slice()];
       return new Promise(function (res, rej) {
         var w = new Worker(HB.assetBase + 'hb-export-worker.js?v=1');
@@ -1515,7 +1515,7 @@
         if (key === last) return; last = key;
         host.innerHTML = '';
         var hd = el('div', 'pr-sec', host); hd.textContent = sec.s.name;
-        if (!lines.length) { var e = el('div', 'pr-line pr-none', host); e.textContent = 'No words for this section yet (Lyrics tab).'; return; }
+        if (!lines.length) { var e = el('div', 'pr-line pr-none', host); e.textContent = st.editable && st.opts.saves !== false ? 'No words for this section yet (Lyrics tab).' : 'No words in this part.'; return; }
         lines.forEach(function (ln, i) { var d = el('div', 'pr-line' + (i === cur ? ' on' : i < cur ? ' past' : ''), host); d.textContent = ln; });
       }
     };

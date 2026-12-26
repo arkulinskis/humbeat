@@ -1268,7 +1268,7 @@ input[type=range] { accent-color: var(--c-brand-fill); }
 
 /* studio: the song first, the tools around it, fewer frames inside frames */
 .st-relief { margin: 0 -16px 6px; }
-.st-relief .rel { height: clamp(190px, 19vw, 300px); }
+.st-relief .rel { height: clamp(170px, 15.5vw, 280px); }
 .st-tracks, .st-ed, .st-side { border: 0; box-shadow: none; }
 .st-tracks { border-radius: 14px; box-shadow: 0 0 0 1px var(--c-line); }
 .st-ed { border-radius: 0; background: none; margin-top: 22px; overflow: visible; }
@@ -1339,3 +1339,14 @@ input[type=range] { accent-color: var(--c-brand-fill); }
 .pf-grid .ui-card, .ui-card.pf-more { background: none; border: 0; box-shadow: none; padding: 0; }
 .pf-grid { gap: 40px; }
 .pf-more { margin-top: 36px; }
+.lpc-root .nd-flow { padding-block: clamp(36px, 4.6vw, 68px); }
+.hb-demo-bar > anvil-dropzone { flex: 0 1 auto; width: auto; }
+.ui-empty :is(.anvil-label, .anvil-label-text, [class*='anvil-label']) { text-align: center !important; justify-content: center; }
+@media (min-width: 860px) { .lpc-root .hb-hero-top { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); } }
+.st-banner { border: 0; box-shadow: none; background: none; padding: 4px 0; }
+@media (max-width: 720px) {
+  .anvil-role-st-3d > button { width: 44px; padding: 0; justify-content: center; position: relative; }
+  .anvil-role-st-3d .anvil-button-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .st-relief { margin: 0 -10px 6px; }
+}
+.xp-seg .anvil-role-seg > button { display: inline-flex; align-items: center; gap: 7px; }

@@ -39,7 +39,7 @@ class Export(ExportTemplate):
         state.set_control_attr(button, "aria-pressed", "true" if on else "false")
 
     def _pick(self, what, value, paid):
-        if value in paid and not lifetime.gate("Better exports"):
+        if value in paid and not lifetime.gate("Release-quality export"):
             return
         setattr(self, what, value)
         self._draw()

@@ -36,7 +36,7 @@ class Landing(LandingTemplate):
     @handle("", "show")
     def form_show(self, **event_args):
         if self.demo is None:
-            self.demo = hb.HB.reliefDemo(self.dom_nodes["demo_node"], hb.js({"genre": DEMOS[0], "dark": True, "change": anvil.js.report_exceptions(self._demo_changed)}))
+            self.demo = hb.HB.reliefDemo(self.dom_nodes["demo_node"], {"genre": DEMOS[0], "dark": True, "change": anvil.js.report_exceptions(self._demo_changed)})
 
     def leave(self):
         if self.demo is not None:

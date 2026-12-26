@@ -63,7 +63,14 @@
   X.recDrop = function (id) { return tx('rec', 'readwrite', function (o) { o.delete(range(id + ':')); }).then(function () { return X.del('recmeta', id); }); };
   // recordings of this song that were cut off (not being made in another tab right now)
   X.recFind = function (song) {
-    return X.all('recmeta').then(function (l) { return l.map(function (x) { return x.value; }).filter(function (m) { return m.song === song && Date.now() - (m.beat || 0) > 6000; }); });
+    return X.all('recmeta').then(function (l) {
+      var mine = l.map(function (x) { return x.value; }).filter(function (m) { return m.song === song; }), fresh = mine.filter(function (m) { return Date.now() - (m.beat || 0) <= 6000; });
+      if (!fresh.length) return mine;
+      // written seconds ago: another tab may still be recording it, or the page was reloaded right after a crash. Look again: a live one has moved on
+      return new Promise(function (r) { setTimeout(r, 6000); }).then(function () { return Promise.all(fresh.map(function (m) { return X.get('recmeta', m.id); })); }).then(function (now) {
+        return mine.filter(function (m) { var i = fresh.indexOf(m); return i < 0 || (now[i] && now[i].beat === m.beat); });
+      });
+    });
   };
   X.recRead = function (id) {
     return X.all('rec', id + ':').then(function (l) {

@@ -91,6 +91,7 @@ class Studio(StudioTemplate):
         self.missing.visible = False
         self.banner.visible = False
         self.notice_box.visible = False
+        self.note: dict = {}
         self.relief_on = bool(state.store_get("relief", window.innerWidth >= 760))
         self.rel = hb.NULL
         self.status_label.visible = False
@@ -248,7 +249,7 @@ class Studio(StudioTemplate):
     # one question or message about keeping the song safe, right under the ribbon (hb-studio.js S.notice)
     def _notice(self, text, *a):
         n = json.loads(text) if text else None
-        self.note: dict = n or {}
+        self.note = n or {}
         self.notice_box.visible = bool(n)
         if n:
             self.notice_label.text = n["text"]

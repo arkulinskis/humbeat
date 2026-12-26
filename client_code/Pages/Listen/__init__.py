@@ -152,7 +152,7 @@ class Listen(ListenTemplate):
             st.mountPrompter(self.dom_nodes["prompter_node"])
             st.mountReadout(self.dom_nodes["time_node"], hb.NULL)
             window.HB_STUDIO = st
-            self.rel = hb.HB.relief(self.dom_nodes["relief_node"], st, hb.js({"onSeek": anvil.js.report_exceptions(self._jump)}))
+            self.rel = hb.HB.relief(self.dom_nodes["relief_node"], st, {"onSeek": anvil.js.report_exceptions(self._jump)})
             self._draw_strip()
 
     def leave(self):

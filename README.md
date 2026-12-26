@@ -49,6 +49,28 @@ parts play in which section, starter lyrics, song-starter ideas, and a plain-wor
 - Export: WAV (offline render of the whole mix), MIDI (every instrument part, General MIDI drums) and **stems**: one WAV per
   track, the transition effects and the full mix, in one ZIP (File or Mix tab).
 
+- **The song in 3D** (`theme/assets/hb-nd.js`, also on the landing, listen and invitation pages): time runs along a tray, one
+  lane per track, a raised block per clip, a bar per note (place = pitch), a recording is its real waveform, fuller
+  sections stand higher. The lime bar and the notes follow the real sound; a click jumps there, and the same jumps are
+  buttons under it. "Hide 3D" in the studio (off by default on phones). The sound is scheduled ahead before anything heavy is drawn.
+- **Nothing gets lost** (`theme/assets/hb-safe.js`): a recording is written to the browser's storage while you sing and offered
+  back after a crash or a closed tab; uploads retry; a full browser, an offline server or a change in another tab is said
+  out loud under the ribbon with a way out. Members' songs carry a revision number: an older tab can't overwrite a newer save.
+- **Versions** (File): automatic every 10 minutes of work (10 kept) and named ones (5 free, 50 with lifetime access); going
+  back is one undo step. **Backup file** (`.humbeat`): the song and its recordings in one file, opened again with File > Open a backup.
+- **MP3 or WAV** (File, Mix): made on the device in a worker (`hb-export-worker.js`, `hb-master.js`: BS.1770 loudness and a
+  look-ahead limiter). Free: MP3 192, WAV 16-bit. Lifetime access: MP3 320, WAV 24-bit, -14 or -10 LUFS, one section.
+- **Sing with me** (Record, `#duet/<key>`, `server_code/Duets.py`): a link where a friend hears the song, records their own voice over
+  it without an account and sends the take with a free one; the owner hears it and adds it as its own voice track. The
+  friend can take it back, the owner can close the link (2 open links free, 20 with lifetime access).
+
+**Price**: $29 once (`server_code/lifetime_config.py`, `Lifetime.py`, `client_code/lifetime.py`). Everything is open until the App Secret
+`stripe_secret_key` is set. Versions and invitation limits are checked on the server; export options are checked in the page,
+because the file is made in the browser. Admin > Overview > Lifetime sales.
+
+**MP3 encoder**: [lamejs](https://github.com/shijinyu/lamejs) 1.2.7 (`theme/assets/hb-lame.min.js`, unmodified, LGPL-3.0, licence in
+`hb-lame-LICENSE.txt`), based on [LAME](https://lame.sourceforge.net). Credited in the export dialog.
+
 **Voice (`theme/assets/hb-voice.js`)**: raw-sample recorder (aligned to the beat, stored as 32 kHz WAV), YIN pitch
 tracking, TD-PSOLA pitch shifting: auto-tune with retune speed (0 = the hard trap snap), robot monotone, pitch,
 character (formants), harmonies a third / fifth / sixth / octave in the scale or a 3-voice choir, doubling.
@@ -83,7 +105,7 @@ users, demo data (10 fictional shared songs built from recipes), older feedback.
 
 1. Anvil editor: **Create app → Clone from GitHub**, paste `https://github.com/arkulinskis/humbeat`.
 2. Check the **Users** service (email + password, Continue with Google, sign-up on).
-3. Accept the **Schema Mismatch** alert with **"The schema of the source code is correct"** (tables songs, takes).
+3. Accept the **Schema Mismatch** alert with **"The schema of the source code is correct"** (tables songs, takes, duets, duet_takes, versions, lifetime_purchases).
 4. Run it, sign up with the admin email first, then **Publish**.
 
 <!-- libraries:start -->
@@ -119,12 +141,13 @@ git push origin master                   # deploy
 
 ```
 client_code/    startup, router, state, auth, legal, hb (the engines' Python face), songs (where songs live), rb (ribbon helpers)
-                Layouts/Shell; Pages/ Landing Auth Home Studio Styles Learn Listen Profile Admin
+                Layouts/Shell; Pages/ Landing Auth Home Studio Styles Learn Listen Duet Profile Admin
                 Ribbon/ FileTab HomeTab InsertTab RecordTab VoiceTab InstrumentTab EffectsTab SongTab LyricsTab MixTab
-                Components/ Cover CoverRoll Slider;  Dialogs/ NewSong PickInstrument Hum Sections Chords Share
+                Components/ Cover CoverRoll Slider;  Dialogs/ NewSong PickInstrument Hum Sections Chords Share Versions Export SingWithMe
                 Items/ SongCard StyleTile StyleCard TrackHead LyricBlock InstTile PresetTile WordChip ProgChip SectionRow AdminSongRow ...
-server_code/    Songs.py, Takes.py (recordings + /_/api/take/<key>), DemoData.py, Admin.py, Accounts.py, Feedback.py, common.py, ...
+server_code/    Songs.py, Takes.py (recordings + /_/api/take/<key>), Versions.py, Duets.py, Lifetime.py, DemoData.py, Admin.py, Accounts.py, Feedback.py, common.py, ...
 theme/assets/   hb-music.js (theory, genres), hb-audio.js (synths, scheduler, export), hb-voice.js (recording, pitch, hum),
-                hb-studio.js (the studio + its views), hb-art.js (covers, hero), app.css, app-kit.js, theme.css, icons
+                hb-studio.js (the studio + its views), hb-art.js (covers, hero), hb-nd.js (the song in 3D),
+                hb-safe.js (journal, backups), hb-master.js + hb-export-worker.js + hb-lame.min.js (MP3, loudness), app.css, app-kit.js, theme.css, icons
 tools/          check.py, ui_test.py + ui/*.js, testing/ (test_server.py, voice_test.js, engine_test.js, hum.wav), live/drive.mjs
 ```

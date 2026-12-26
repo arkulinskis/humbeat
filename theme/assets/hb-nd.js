@@ -97,13 +97,17 @@
   HB.relief = function (el, st, o) {
     o = o || {};
     if (!el) return { dispose: function () {}, redraw: function () {} };
-    var stage = null, sig = '', timer = 0, X = null, gone = false, bar = sectionBar(el, st, o), calmT = 0;
-    el.innerHTML = still(st);
+    var stage = null, sig = '', timer = 0, wait = 0, slow = 0, X = null, gone = false, bar = sectionBar(el, st, o), calmT = 0;
+    el.classList.remove('nd-on'); el.innerHTML = still(st);
     var api = {
-      dispose: function () { gone = true; clearTimeout(timer); clearInterval(calmT); bar.dispose(); mo.disconnect(); mq.removeEventListener('change', again); st.views = st.views.filter(function (v) { return v !== view; }); A.ahead(0); if (stage) stage.dispose(); stage = null; X = null; },
+      dispose: function () { gone = true; clearTimeout(timer); clearTimeout(wait); A.heavy = false; clearInterval(calmT); bar.dispose(); mo.disconnect(); mq.removeEventListener('change', again); st.views = st.views.filter(function (v) { return v !== view; }); A.ahead(0); if (stage) stage.dispose(); stage = null; X = null; },
       redraw: function () { if (X) X.build(); }
     };
-    function again() { if (X) { A.cushion(1.2); X.build(); } }
+    function again() {
+      if (!X) return;
+      if (slow > 700 && A.playing()) { clearTimeout(wait); wait = setTimeout(again, 500); return; }  // a slow device: redraw the shapes when the music stops
+      var t0 = performance.now(); A.cushion(2.5); X.build(); slow = performance.now() - t0;
+    }
     var mo = new MutationObserver(again), mq = matchMedia('(prefers-color-scheme: dark)');
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); mq.addEventListener('change', again);
     var view = {
@@ -115,11 +119,17 @@
     st.views.push(view);
     if (!root.ND) return api;
 
-    A.ahead(0.35); A.cushion(1.5);
+    // the first build is the heavy one (shapes, shaders): three.js is fetched first, then it waits for a moment without sound
+    A.ahead(0.35);
+    root.ND.three().then(begin, function () {});  // no three.js: the flat picture stays
+    function begin() {
+      if (gone) return;
+      if (A.playing()) { wait = setTimeout(begin, 400); return; }
+      A.heavy = true; setTimeout(function () { A.heavy = false; }, 5000);
     stage = root.ND.stage(el, { fov: 26, camera: [0, 9, 14], look: [0, 0, 0], build: function (ctx) {
-      A.cushion(1.5);
+      A.cushion(2.5);
       var T = ctx.THREE, scene = ctx.scene, R = ctx.renderer, cam = ctx.camera, group = null, M = null, size = { w: 1, h: 1 }, L = 16, D = 6, look = new T.Vector3(), dist = 16;
-      var notesMesh, blocks = [], head, live = [], ptr = 0, lastB = -1, dummy = new T.Object3D(), hot = new T.Color(), cold = new T.Color(), pops = [], ema = 16, lastT = 0, lastDraw = 0, lv = 0;
+      var notesMesh, blocks = [], head, live = [], ptr = 0, lastB = -1, dummy = new T.Object3D(), hot = new T.Color(), cold = new T.Color(), pops = [], ema = 16, lastT = 0, lastDraw = 0, moved = true, lv = 0;
       R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.1;
       // a small light tent for the reflections: two softboxes, a cyan and a lime edge light
       var tent = new T.Scene(), pm = new T.PMREMGenerator(R);
@@ -135,7 +145,7 @@
       function zOf(i) { return (i - (M.lanes - 1) / 2) * DEPTH; }
       function clear() { if (!group) return; scene.remove(group); group.traverse(function (m) { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } if (m.isInstancedMesh) m.dispose(); }); group = null; }
       function build() {
-        clear(); sig = sign(st); M = model(st); blocks = []; pops = []; live = []; ptr = 0; lastB = -1;
+        clear(); lastDraw = 0; sig = sign(st); M = model(st); blocks = []; pops = []; live = []; ptr = 0; lastB = -1;
         var dark = isDark(o), asp = size.w / size.h, pal = M.tracks.map(function (t) { return dark ? new T.Color(DARK[(t.color || 0) % 8]) : ctx.color('--tk-' + ((t.color || 0) % 8), DARK[(t.color || 0) % 8]); });
         D = M.lanes * DEPTH; L = Math.max(D * 1.05, Math.min(30, D * asp * 0.86)); if (asp < 1.6) L = Math.max(L, 8.4);
         group = new T.Group(); scene.add(group);
@@ -177,8 +187,8 @@
         cold = new T.Color(dark ? '#eef3ff' : '#f8faff'); hot = new T.Color('#CCFF00').multiplyScalar(2.4);
         notesMesh = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), std('#ffffff', 0.12, 0.3, 1), Math.max(1, M.notes.length)); notesMesh.castShadow = !ctx.small; notesMesh.count = M.notes.length;
         M.notes.forEach(function (n, i) {
-          n.i = i; n.w = Math.max(0.035, n.d / M.len * L - 0.02); n.h = n.voice ? 0.05 + n.v * 0.42 : 0.025 + n.v * 0.05; n.dz = n.voice ? 0.1 + n.v * (DEPTH - GAP) * 0.62 : 0.085;
-          n.x = xOf(n.b) + 0.07 + n.w / 2; n.y = M.secs[n.sec || 0].h + 0.24; n.zz = zOf(n.lane) + (n.voice ? 0 : (0.5 - n.z) * (DEPTH - GAP - 0.2)); place(n, 0); notesMesh.setColorAt(i, cold);
+          n.i = i; var S = M.secs[n.sec || 0], sw = (S.b - S.a) / M.len * L - 0.17, sx = xOf(S.a) + 0.085, k = sw / (S.b - S.a), x0 = sx + (n.b - S.a) * k; n.w = Math.max(0.035, Math.min(n.d * k - 0.02, sx + sw - x0)); n.h = n.voice ? 0.05 + n.v * 0.42 : 0.025 + n.v * 0.05; n.dz = n.voice ? 0.1 + n.v * (DEPTH - GAP) * 0.62 : 0.085;
+          n.x = Math.min(x0 + n.w / 2, sx + sw - n.w / 2); n.y = M.secs[n.sec || 0].h + 0.24; n.zz = zOf(n.lane) + (n.voice ? 0 : (0.5 - n.z) * (DEPTH - GAP - 0.2)); place(n, 0); notesMesh.setColorAt(i, cold);
         });
         notesMesh.computeBoundingSphere(); group.add(notesMesh);
         // the play position
@@ -209,13 +219,14 @@
       X = { build: build };
       // step back when frames are slow: the sound always comes first
       var paint = R.render.bind(R);
-      R.render = function (s, c) { var now = performance.now(); if (now - lastDraw < (ema > 45 ? 240 : A.playing() ? 0 : 30)) return; lastDraw = now; paint(s, c); };
+      R.render = function (s, c) { var now = performance.now(); if (lastDraw && (!moved || st._exporting || now - lastDraw < (ema > 45 ? 240 : A.playing() ? 0 : 30))) return; moved = false; lastDraw = now; paint(s, c); if (A.heavy) requestAnimationFrame(function () { A.heavy = false; }); };
 
       return {
         frame: function (t, dt) {
           var now = performance.now(); if (lastT) ema = ema * 0.92 + Math.min(400, now - lastT) * 0.08; lastT = now;
           if (!M || !head) return;
           var b = Math.min(st.position(), M.len), on = st.mode !== 'idle' && A.playing(), spb = 60 / st.doc.bpm, i, n;
+          if (on || b !== lastB || live.length || (o.sway && !ctx.still)) moved = true;  // a working screen at rest draws nothing
           head.position.x = xOf(b); lv = lv * 0.8 + (on ? Math.min(1, A.level()) : 0) * 0.2;
           if (b < lastB - 0.01 || b > lastB + 2) { live.forEach(function (q) { place(q, 0); notesMesh.setColorAt(q.i, cold); }); live = []; ptr = 0; while (ptr < M.notes.length && M.notes[ptr].b < b - 0.05) ptr++; }
           var dirty = live.length > 0;
@@ -226,14 +237,15 @@
             place(q, k * (0.5 + q.v * 0.5) * (0.55 + lv)); notesMesh.setColorAt(q.i, k ? cold.clone().lerp(hot, k) : cold); return k > 0;
           });
           if (dirty) { notesMesh.instanceMatrix.needsUpdate = true; if (notesMesh.instanceColor) notesMesh.instanceColor.needsUpdate = true; }
-          var sway = ctx.still ? 0 : Math.sin(t * 0.35) * 0.035, d2 = cam.userData.dir; if (!d2) return;
+          var sway = ctx.still || !o.sway ? 0 : Math.sin(t * 0.35) * 0.035, d2 = cam.userData.dir; if (!d2) return;
           cam.position.set(cam.userData.look.x + d2.x * Math.cos(sway) + d2.z * Math.sin(sway), cam.userData.look.y + d2.y, d2.z * Math.cos(sway) - d2.x * Math.sin(sway)); cam.lookAt(cam.userData.look);
         },
         pick: function (obj, hit) { var beat = Math.max(0, Math.min(M.len - 0.01, (hit.point.x / L + 0.5) * M.len)); beat = Math.floor(beat / 4) * 4; if (o.onSeek) o.onSeek(beat); else st.seek(beat); },
-        resize: function (w, h) { var was = size.w / size.h; size = { w: w, h: h }; if (!M || Math.abs(w / h / was - 1) > 0.12) build(); else fit(); },
+        resize: function (w, h) { var was = size.w / size.h; size = { w: w, h: h }; lastDraw = 0; if (!M || Math.abs(w / h / was - 1) > 0.12) build(); else fit(); },
         dispose: function () { X = null; clear(); env.dispose(); }
       };
     } });
+    }
     // reduced motion: no drifting, but the bar still shows where the song is, twice a second
     calmT = setInterval(function () { if (stage && root.ND.calm() && st.mode !== 'idle') stage.redraw(); }, 500);
     return api;
@@ -247,8 +259,10 @@
       if (player) { d.rel.dispose(); player.destroy(); }
       d.genre = genre;
       player = new HB.Player(HB.Doc.fromRecipe(genre, { seed: 4, title: 'Example' }), { keys: false, change: function (s) { if (o.change) o.change(s); } });
-      d.st = player.st; d.rel = HB.relief(el, player.st, { dark: o.dark, onSeek: function (b) { if (HB.endPreview) HB.endPreview(); player.st.pos = b; if (player.st.mode === 'play') player.st.seek(b); else player.st.play(b); } });
-      if (play) player.st.play(0);
+      d.st = player.st; d.rel = HB.relief(el, player.st, { dark: o.dark, sway: true, onSeek: function (b) { if (HB.endPreview) HB.endPreview(); player.st.pos = b; if (player.st.mode === 'play') player.st.seek(b); else player.st.play(b); } });
+      if (!play) return;
+      A.unlock(); var mine = player, t0 = Date.now();   // the picture first, then the sound: nothing heavy happens while it plays
+      (function go() { if (player !== mine) return; if (el.classList.contains('nd-on') || Date.now() - t0 > 2500) mine.st.play(0); else setTimeout(go, 60); })();
     };
     d.toggle = function () { if (HB.endPreview) HB.endPreview(); player.st.toggle(); };
     d.stop = function () { if (player.st.mode === 'play') player.st.toggle(); };

@@ -1359,3 +1359,4 @@ input[type=range] { accent-color: var(--c-brand-fill); }
   .st-top .st-meter { width: 88px; }
   .st-top :is(.anvil-role-st-play, .anvil-role-st-rec) > button { padding-inline: 14px; }
 }
+.lpc-root .lp-hero .hb-demo-bar { display: flex; gap: 14px 22px; padding-top: 18px; }

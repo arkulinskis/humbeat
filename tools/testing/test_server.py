@@ -230,8 +230,67 @@ ok(call("admin_unshare", sid))
 assert not T.songs.get_by_id(sid)["shared"] and not T.songs.get_by_id(sid)["featured"]
 bad(call("admin_feature", sid, True), "only shared songs go in the spotlight")
 
+# saving from two tabs: the second one is told, nothing is overwritten
+as_user(ana)
+rev = ok(call("get_song", sid))["song"]["rev"]
+a = ok(call("save_song", sid, json.dumps(dict(DOC, title="Tab one")), rev))
+assert a["rev"] == rev + 1
+late = call("save_song", sid, json.dumps(dict(DOC, title="Tab two")), rev)
+assert late["ok"] is False and late["conflict"] and call("get_song", sid)["song"]["title"] == "Tab one"
+ok(call("save_song", sid, json.dumps(dict(DOC, title="Tab two")), a["rev"]))
+# versions: automatic ones hold the state before, named ones have a limit, takes they use survive the clean-up
+vs = ok(call("list_versions", sid))
+assert vs["versions"] and vs["versions"][0]["auto"] and vs["limit"] == 50, vs
+sung = dict(DOC, clips=[{"id": "c1", "track": "t2", "start": 0, "len": 8, "take": "k1", "offset": 0}])
+ver = ok(call("save_version", sid, "With my voice", json.dumps(sung)))["version"]
+assert ver["takes"] == 1 and ok(call("clean_takes", sid))["removed"] == 0, "a version still plays that recording"
+assert ok(call("get_version", ver["id"]))["doc"]["clips"][0]["take"] == "k1"
+M["Lifetime"].unlocked, was = (lambda *a, **k: False), M["Lifetime"].unlocked
+for i in range(4):
+    ok(call("save_version", sid, "v%d" % i, json.dumps(DOC)))
+assert call("save_version", sid, "one too many", json.dumps(DOC))["full"]
+ok(call("save_version", sid, "Unsaved changes", json.dumps(DOC), True), "rescued changes are never refused")
+as_user(bob)
+for fn, args in [("list_versions", (sid,)), ("save_version", (sid, "x", json.dumps(DOC))), ("get_version", (ver["id"],)), ("delete_version", (ver["id"],)), ("clean_takes", (sid,)), ("create_duet", (sid, "", "")), ("list_duets", (sid,))]:
+    bad(call(fn, *args), fn)
+# duets: Ana invites, Bob sings, Ana adds it, Bob takes it back
+as_user(ana)
+d = ok(call("create_duet", sid, "s2", "Sing the chorus?"))
+dkey = d["links"][0]["key"]
+assert d["links"][0]["section"] == "Chorus"
+ok(call("create_duet", sid, "nope", ""))
+assert call("create_duet", sid, "", "")["full"], "two open links without the one-time unlock"
+M["Lifetime"].unlocked = was
+as_user(None)
+g = ok(call("get_duet", dkey))
+assert g["by"] == "Ana" and g["section"] == "s2" and g["sent"] == [] and not g["own"]
+assert denied("send_duet_take", dkey, "d1", wav, 3, 0, 0, "")
+as_user(bob)
+bad(call("send_duet_take", dkey, "d1", wav, 3, 0, 9, ""), "offset outside the recording")
+bad(call("send_duet_take", dkey, "d1", anvil.BlobMedia("text/plain", b"x" * 2000), 3, 0, 0, ""))
+ok(call("send_duet_take", dkey, "d1", wav, 3, 32, 0.2, "first try"))
+assert call("send_duet_take", dkey, "d1", wav, 3, 32, 0.2, "")["again"] and len(T.duet_takes.search()) == 1
+bad(call("use_duet_take", T.duet_takes.search()[0].get_id()), "only the owner adds it")
+as_user(ana)
+assert ok(call("get_song", sid))["song"]["waiting"] == 1
+tk = ok(call("list_duets", sid))["takes"][0]
+assert tk["by"] == "Bob Stone" and ep(key=tk["key"]).status == 200
+u = ok(call("use_duet_take", tk["id"]))["take"]
+assert u["start"] == 32 and u["key"] in [v["key"] for v in call("get_song", sid)["song"]["takes"].values()] and call("get_song", sid)["song"]["waiting"] == 0
+bad(call("take_back_duet", tk["id"]), "only the singer")
+as_user(bob)
+ok(call("take_back_duet", tk["id"]))
+assert ep(key=u["key"]).status == 404 and ep(key=tk["key"]).status == 404, "taken back everywhere"
+ok(call("send_duet_take", dkey, "d2", wav, 3, 0, 0, ""))
+as_user(ana)
+for l in ok(call("list_duets", sid))["links"]:
+    ok(call("close_duet", l["id"]))
+as_user(None)
+bad(call("get_duet", dkey), "closed")
+
 as_user(ana)
 ok(call("delete_song", sid))
+assert not T.versions.search(song=T.songs.get_by_id(sid)) and not T.duet_takes.search() and not T.duets.search()
 assert len(T.takes.search()) == 1, "deleting a song deletes its recordings (the copy keeps its own)"
 assert call("list_songs")["total"] == 0
 
@@ -263,7 +322,7 @@ assert "email" in r["tables"]["users"] and "title" in r["tables"]["songs"] and r
 
 # ---------------------------------------------------------------------------------- every callable is covered by a permission check
 # A callable that changes data without require_user / a C.require_* check is a security hole. List the public ones here.
-PUBLIC = {"count_visit", "log_client_error", "session_ping", "get_me", "submit_feedback", "get_spotlight", "get_song", "get_shared", "record_play", "react", "legal_state", "legal_accept"}
+PUBLIC = {"count_visit", "log_client_error", "session_ping", "get_me", "submit_feedback", "get_spotlight", "get_song", "get_shared", "get_duet", "record_play", "react", "legal_state", "legal_accept", "lifetime_status", "lifetime_confirm"}
 for name, (f, need) in sorted(anvil.server.CALLABLES.items()):
     if name in PUBLIC:
         continue

@@ -322,6 +322,7 @@
     return root.navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } })
       .then(function (s) {
         MIC.stream = s;
+        s.getTracks().forEach(function (t) { t.onended = function () { if (MIC.stream !== s) return; var was = MIC.recording; if (was && V.onLost) V.onLost(); V.closeMic(); }; });  // unplugged, or permission taken back
         var ctx = HB.audio.ctx();
         MIC.src = ctx.createMediaStreamSource(s);
         MIC.proc = ctx.createScriptProcessor(4096, 1, 1);
@@ -333,7 +334,8 @@
           MIC.level = Math.max(pk, MIC.level * 0.85);
           if (MIC.recording) {
             if (!MIC.chunks.length) MIC.t0 = ctx.currentTime - d.length / ctx.sampleRate;
-            MIC.chunks.push(new Float32Array(d));
+            var copy = new Float32Array(d); MIC.chunks.push(copy);
+            if (V.onChunk) V.onChunk(copy, MIC.t0);
           }
         };
         return s;

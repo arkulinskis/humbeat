@@ -1,0 +1,26 @@
+<div class="ui xp">
+  <h2 class="dlg-h">Take your song with you</h2>
+  <div class="xp-rows">
+    <div class="xp-row"><span class="xp-q" id="xp-f">File</span>
+      <div class="xp-seg" role="group" aria-labelledby="xp-f">
+        <anvil-component type="Button" name="f_mp3" prop:text="MP3"></anvil-component>
+        <anvil-component type="Button" name="f_wav" prop:text="WAV"></anvil-component>
+        <anvil-component type="Button" name="f_mp3hq" prop:text="MP3, best quality"></anvil-component>
+        <anvil-component type="Button" name="f_wavhq" prop:text="WAV, 24-bit"></anvil-component>
+      </div></div>
+    <div class="xp-row"><span class="xp-q" id="xp-l">Loudness</span>
+      <div class="xp-seg" role="group" aria-labelledby="xp-l">
+        <anvil-component type="Button" name="l_mix" prop:text="As mixed"></anvil-component>
+        <anvil-component type="Button" name="l_stream" prop:text="Streaming"></anvil-component>
+        <anvil-component type="Button" name="l_loud" prop:text="Loud"></anvil-component>
+      </div></div>
+    <div class="xp-row"><label class="xp-q" for="xp-part">How much</label>
+      <anvil-component type="DropDown" name="part_drop"></anvil-component></div>
+  </div>
+  <anvil-component type="Label" name="hint_label" prop:role='["xp-hint"]'></anvil-component>
+  <div class="ui-row end">
+    <anvil-component type="Button" name="cancel_button" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component>
+    <anvil-component type="Button" name="go_button" prop:text="Make the file" prop:role='["btn", "btn-primary", "ic-download"]'></anvil-component>
+  </div>
+  <p class="xp-credit">MP3s are made on your device with <a href="https://github.com/shijinyu/lamejs" target="_blank" rel="noopener">lamejs</a>, from <a href="https://lame.sourceforge.net" target="_blank" rel="noopener">LAME</a> (LGPL).</p>
+</div>

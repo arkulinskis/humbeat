@@ -1,0 +1,12 @@
+<div class="ui vr">
+  <h2 class="dlg-h">Versions of this song</h2>
+  <p class="muted">Humbeat keeps an automatic version every ten minutes while you work. Before you try something big, keep one with a name. Going back is one undo step, so you can't lose where you are now.</p>
+  <div class="vr-new">
+    <label class="ui-field"><span>Keep the song as it is now</span><anvil-component type="TextBox" name="name_box" prop:placeholder="Before I change the chorus"></anvil-component></label>
+    <anvil-component type="Button" name="keep_button" prop:text="Keep this version" prop:role='["btn", "btn-primary", "ic-save"]'></anvil-component>
+  </div>
+  <anvil-component type="Label" name="count_label" prop:role='["fine-print"]'></anvil-component>
+  <anvil-component type="RepeatingPanel" name="rows" prop:item_template="Humbeat.Items.VersionRow" prop:role='["vr-list"]'></anvil-component>
+  <anvil-component type="Label" name="empty_label" prop:role='["vr-empty"]' prop:text="No versions yet. The first automatic one comes with your next changes."></anvil-component>
+  <div class="ui-row end"><anvil-component type="Button" name="done_button" prop:text="Close" prop:role='["btn", "btn-ghost"]'></anvil-component></div>
+</div>

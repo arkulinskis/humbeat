@@ -90,6 +90,9 @@ class Studio(StudioTemplate):
         self.studio_box.visible = False
         self.missing.visible = False
         self.banner.visible = False
+        self.notice_box.visible = False
+        self.relief_on = bool(state.store_get("relief", window.innerWidth >= 760))
+        self.rel = hb.NULL
         self.status_label.visible = False
         self._flush = anvil.js.report_exceptions(self._pagehide)
         self._load()
@@ -100,7 +103,7 @@ class Studio(StudioTemplate):
         if a and a[0] == "new":
             gid = a[1] if len(a) > 1 else "hopecore"
             if self.guest and songs.guest_doc() and not confirm(
-                    "Visitors keep one song in this browser. Start a new %s song instead? (Sign up to keep as many as you like.)" % hb.genre(gid)["name"],
+                    "Visitors keep one song in this browser. Start a new %s song instead? Your current one is kept in File > Versions. (Sign up to keep as many as you like.)" % hb.genre(gid)["name"],
                     title="Replace your song?", buttons=[("Keep my song", False), ("Start a new one", True)], role="app-dialog"):
                 router.replace("studio")
                 return self._open_guest()
@@ -128,8 +131,10 @@ class Studio(StudioTemplate):
     def _open_guest(self):
         doc = songs.guest_doc()
         if not doc:
-            doc = hb.new_doc("hopecore", "My first song")
-            songs.save_guest(json.dumps(doc))
+            songs.save_guest(json.dumps(hb.new_doc("hopecore", "My first song")))
+            doc = songs.guest_doc()
+            if not doc:
+                return self._missing("This browser can't keep a song (its storage is full or switched off). Create a free account to make songs here.")
         self.can_edit = True
         self.song = {"title": doc.get("title"), "genre": doc.get("genre")}
         self._ready(doc)
@@ -176,9 +181,9 @@ class Studio(StudioTemplate):
     def form_show(self, **event_args):
         if self.doc and not self._mounted:
             self._mounted = True
-            hooks = {"change": self._changed, "save": self._save, "saveTake": self._save_take, "status": self._status, "recorded": self._recorded}
+            hooks = {"change": self._changed, "save": self._save, "saved": self._saved, "notice": self._notice, "keepVersion": self._keep_version, "saveTake": self._save_take, "status": self._status, "recorded": self._recorded}
             api = anvil.server.get_api_origin()
-            self.st = hb.studio(self.doc, True, self.guest, api, hooks)
+            self.st = hb.studio(self.doc, True, self.guest, api, hooks, "guest" if self.guest else (self.song_id or ""), self.song.get("rev") or 0, self.can_edit)
             self.st.mountReadout(self.dom_nodes["time_node"], self.dom_nodes["meter_node"])
             self.st.mountArranger(self.dom_nodes["arr_node"])
             self.st.mountEditor(self.dom_nodes["ed_node"])
@@ -189,11 +194,18 @@ class Studio(StudioTemplate):
             if self.can_edit and self.song.get("shared"):
                 self.cmd("markdone", step="out")  # songs shared before the finish line existed
             window.HB_STUDIO = self.st  # tests reach the studio here
+            self._show_relief()
+            n = self.song.get("waiting") or 0
+            if n:
+                self._status("%s from friends waiting: Record > Sing with me." % state.plural(n, "take"), "ok")
 
     def leave(self):
         """The router calls this before another page opens: save now, let go of the microphone and the sound."""
         if self.st is not None:
             window.removeEventListener("pagehide", self._flush)
+            if self.rel is not None:
+                self.rel.dispose()
+                self.rel = hb.NULL
             self.st.destroy()
             self.st = hb.NULL
             window.HB_STUDIO = None
@@ -213,20 +225,81 @@ class Studio(StudioTemplate):
             self.s = json.loads(self.st.stateJson())
         return self.s
 
-    def _save(self, doc_json, *a):
-        if self.guest:
-            songs.save_guest(doc_json)
-            self.save_label.text = "Kept in this browser"
+    def _save(self, doc_json, base=0, *a):
+        """One save (members). The studio sends them one at a time and decides what happens next. -> JSON {ok, rev} | {conflict} | {refused, error} | {}"""
+        try:
+            r = anvil.server.call_s("save_song", self.song_id, doc_json, int(base or 0))
+        except Exception as e:  # offline, or the server had a problem: the studio keeps the song in this browser and tries again
+            print("save_song failed: %r" % (e,))
+            return "{}"
+        if r.get("ok"):
+            return json.dumps({"ok": True, "rev": r.get("rev") or 0})
+        return json.dumps({"conflict": True} if r.get("conflict") else {"refused": True, "error": r.get("error") or ""})
+
+    SAVED = {"saving": "Saving...", "saved": "Saved", "browser": "Kept in this browser", "offline": "Not on the server yet, trying again",
+             "conflict": "Not saved: changed elsewhere", "full": "Not saved: no room in this browser", "refused": "Not saved"}
+
+    def _saved(self, what, text="", *a):
+        self.save_label.text = self.SAVED.get(what, "")
+        self.save_label.role = ["st-save"] + (["st-save-bad"] if what in ("offline", "conflict", "full", "refused") else [])
+        if what == "refused":
+            state.toast(text or "The song couldn't be saved.", "error")
+
+    # one question or message about keeping the song safe, right under the ribbon (hb-studio.js S.notice)
+    def _notice(self, text, *a):
+        n = json.loads(text) if text else None
+        self.note: dict = n or {}
+        self.notice_box.visible = bool(n)
+        if n:
+            self.notice_label.text = n["text"]
+            self.notice_a.text, self.notice_b.text = n["a"], n["b"]
+            self.notice_a.visible, self.notice_b.visible = bool(n["a"]), bool(n["b"])
+
+    @handle("notice_a", "click")
+    def notice_a_click(self, **event_args):
+        if self.note.get("kind") == "conflict" and not self.guest:
+            r = state.call("duplicate_song", self.song_id, str(window.JSON.stringify(self.st.doc)))
+            if r:
+                state.toast('Your version is now its own song: "%s".' % r["song"]["title"], "ok")
+                self._leave_conflict()
+                router.go("studio", r["song"]["id"])
             return
-        if not self.can_edit or not self.song_id:
+        self.cmd("notice", pick="a")
+
+    @handle("notice_b", "click")
+    def notice_b_click(self, **event_args):
+        if self.note.get("kind") == "conflict" and not self.guest:
+            if self._keep_version(str(window.JSON.stringify(self.st.doc)), "My changes from another tab"):
+                state.toast("Your changes are kept in File > Versions.", "ok")
+                self._leave_conflict()
+                router.go("studio", self.song_id)
             return
-        self.save_label.text = "Saving..."
-        r = anvil.server.call_s("save_song", self.song_id, doc_json)
-        if isinstance(r, dict) and r.get("ok"):
-            self.save_label.text = "Saved"
-        else:
-            self.save_label.text = "Not saved"
-            state.toast((r or {}).get("error") or "The song couldn't be saved.", "error")
+        self.cmd("notice", pick="b")
+
+    def _leave_conflict(self):
+        self.st.saves = False
+        self.st.dropBackup()
+
+    def _keep_version(self, doc_json, name, *a):
+        r = state.call("save_version", self.song_id, name, doc_json, True)
+        return bool(r)
+
+    # the song in 3D above the timeline (hb-nd.js)
+    def _show_relief(self):
+        self.relief_box.visible = self.relief_on
+        self.relief_button.text = "Hide 3D" if self.relief_on else "Show in 3D"
+        state.set_control_attr(self.relief_button, "aria-pressed", "true" if self.relief_on else "false")
+        if self.relief_on and self.rel is None and self.st is not None:
+            self.rel = hb.HB.relief(self.dom_nodes["relief_node"], self.st)
+        elif not self.relief_on and self.rel is not None:
+            self.rel.dispose()
+            self.rel = hb.NULL
+
+    @handle("relief_button", "click")
+    def relief_button_click(self, **event_args):
+        self.relief_on = not self.relief_on
+        state.store_set("relief", self.relief_on)
+        self._show_relief()
 
     def _save_take(self, take_id, blob, seconds, *a):
         if self.guest or not self.can_edit or not self.song_id:
@@ -538,12 +611,52 @@ class Studio(StudioTemplate):
         if alert(Share(song_id=self.song_id), buttons=[], role="app-dialog"):
             self.cmd("markdone", step="out")
 
+    def open_export(self):
+        from ...Dialogs.Export import Export
+        o = alert(Export(sections=self.fresh().get("sections") or []), buttons=[], role="app-dialog")
+        if o:
+            self.cmd("export", **o)
+
+    def open_versions(self):
+        from ...Dialogs.Versions import Versions
+        if not self.guest and not (self.can_edit and self.song_id):
+            state.toast("Make this song yours first (File > Make it mine).", "error")
+            return
+        doc = alert(Versions(page=self), buttons=[], role="app-dialog")
+        if doc:
+            self.st.loadDoc(doc["doc"])
+            self._lysig = ""
+            self.sync()
+            self.status('"%s" is back. Undo (Ctrl+Z) returns to where you were.' % doc["name"])
+
+    def open_sing(self):
+        """Sing with me: invite a friend, hear what they sent, add it."""
+        if self.guest or not self.can_edit or not self.song_id:
+            state.toast("Create a free account and keep this song in it: then a friend can sing on it.", "error")
+            return
+        from ...Dialogs.SingWithMe import SingWithMe
+        self.st.flush()
+        alert(SingWithMe(page=self), buttons=[], role="app-dialog", large=True)
+        self.fresh()
+        self.sync()
+
+    def open_backup(self):
+        if self.guest and not confirm("Visitors keep one song in this browser: the backup takes its place. The song you have now is kept in File > Versions.",
+                                      title="Open a backup?", buttons=[("Cancel", False), ("Choose the file", True)], role="app-dialog"):
+            return
+        if self.st is not None:
+            self.st.flush()
+        addr = songs.open_backup()
+        if addr:
+            state.toast("The backup is open as a song.", "ok")
+            router.go(*addr)
+
     def new_song(self):
         from ...Dialogs.NewSong import NewSong
         r = alert(NewSong(), buttons=[], large=True, role="app-dialog")
         if not r:
             return
-        if self.guest and not confirm("Visitors keep one song in this browser: the new one replaces this one. Sign up to keep both.",
+        if self.guest and not confirm("Visitors keep one song in this browser: the new one takes its place. This one is kept in File > Versions. Sign up to keep both.",
                                       title="Replace your song?", buttons=[("Cancel", False), ("Replace it", True)], role="app-dialog"):
             return
         if self.st is not None:

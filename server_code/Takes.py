@@ -44,6 +44,41 @@ def copy_takes(src, dst, owner):
     return out
 
 
+def audio_problem(audio):
+    """What is wrong with an uploaded recording, or None."""
+    if not isinstance(audio, anvil.Media):
+        return "The recording didn't arrive. Please try again."
+    ctype = (audio.content_type or "").split(";")[0].strip().lower()
+    if ctype not in ("audio/wav", "audio/x-wav", "audio/wave"):
+        return "That isn't a sound recording."
+    size = audio.length or 0
+    if size < 1000:
+        return "The recording was empty. Check your microphone and try again."
+    if size > MAX_BYTES:
+        return "That recording is too long. Keep one take under 6 minutes."
+    return None
+
+
+@anvil.server.callable(require_user=True)
+def clean_takes(song_id):
+    """Delete the recordings of your own song that neither the song nor any of its versions plays. -> {ok, removed}"""
+    from . import Versions
+    me = C.require_user()
+    song = C.row_by_id(app_tables.songs, song_id) if isinstance(song_id, str) else None
+    if song is None or song["owner"] != me:
+        return C.fail("You can only change your own songs.")
+    used = Versions.takes_used(song)
+    for c in (song["doc"] or {}).get("clips") or []:
+        if isinstance(c, dict) and c.get("take"):
+            used.add(c["take"])
+    n = 0
+    for r in app_tables.takes.search(song=song):
+        if r["take_id"] not in used:
+            r.delete()
+            n += 1
+    return C.ok(removed=n)
+
+
 @anvil.server.callable(require_user=True)
 def save_take(song_id, take_id, audio, seconds):
     """Keeps one recording of your own song. -> {ok, key}"""
@@ -54,16 +89,9 @@ def save_take(song_id, take_id, audio, seconds):
     take_id = str(take_id or "")
     if not TAKE_RE.match(take_id):
         return C.fail("That recording has a broken name. Please record it again.")
-    if not isinstance(audio, anvil.Media):
-        return C.fail("The recording didn't arrive. Please try again.")
-    ctype = (audio.content_type or "").split(";")[0].strip().lower()
-    if ctype not in ("audio/wav", "audio/x-wav", "audio/wave"):
-        return C.fail("That isn't a sound recording.")
-    size = audio.length or 0
-    if size < 1000:
-        return C.fail("The recording was empty. Check your microphone and try again.")
-    if size > MAX_BYTES:
-        return C.fail("That recording is too long. Keep one take under 6 minutes.")
+    err = audio_problem(audio)
+    if err:
+        return C.fail(err)
     if len(app_tables.takes.search(song=song)) >= MAX_TAKES and app_tables.takes.get(song=song, take_id=take_id) is None:
         return C.fail("This song has %d recordings, the most it can keep. Delete unused takes (File > Clean up)." % MAX_TAKES)
     if C.rate_limited("save_take", 120, 3600):
@@ -115,6 +143,11 @@ def take_file(key, **kw):
     recordings stop at once (the browser asks again each time and gets a cheap 304 while they exist)."""
     key = str(key or "")
     row = app_tables.takes.get(key=key) if KEY_RE.match(key) else None
+    if row is None and KEY_RE.match(key):
+        try:
+            row = app_tables.duet_takes.get(key=key)  # a friend's take that isn't in the song yet (Duets.py)
+        except AttributeError:  # table not created yet
+            row = None
     if row is None or row["audio"] is None:
         return anvil.server.HttpResponse(404, "Not found", headers={"Content-Type": "text/plain"})
     etag = '"%s"' % key

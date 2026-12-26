@@ -20,6 +20,7 @@ PAGES = {
     "styles": (None, "Styles"),
     "learn": (None, "How songs are made"),
     "listen": (None, "Listen"),
+    "duet": (None, "Sing with a friend"),
     "profile": ("user", "Your profile"),
     "admin": ("admin", "Admin"),
 }
@@ -52,6 +53,9 @@ def _form(name):
     if name == "listen":
         from .Pages.Listen import Listen
         return Listen
+    if name == "duet":
+        from .Pages.Duet import Duet
+        return Duet
     if name == "profile":
         from .Pages.Profile import Profile
         return Profile

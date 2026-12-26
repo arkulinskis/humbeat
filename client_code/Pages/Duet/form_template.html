@@ -1,0 +1,44 @@
+<anvil-form layout="Humbeat.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="du">
+      <div anvil:name="main_box">
+        <header class="ui-wrap du-head">
+          <anvil-component type="Label" name="title_label" prop:role='["page-title"]'></anvil-component>
+          <anvil-component type="Label" name="ask_label" prop:role='["du-ask"]'></anvil-component>
+        </header>
+        <div class="du-stage"><div class="rel" anvil:dom-node="relief_node"></div></div>
+        <div class="ui-wrap du-in">
+          <div class="st-notice" anvil:name="notice_box" role="alert">
+            <i class="ic ic-shield" aria-hidden="true"></i>
+            <anvil-component type="Label" name="notice_label" prop:role='["st-notice-text"]'></anvil-component>
+            <anvil-component type="Button" name="notice_a" prop:role='["btn", "btn-sm", "btn-primary"]'></anvil-component>
+            <anvil-component type="Button" name="notice_b" prop:role='["btn", "btn-sm"]'></anvil-component>
+          </div>
+          <div class="du-bar">
+            <label class="ui-field du-from"><span>Start at</span><anvil-component type="DropDown" name="from_drop"></anvil-component></label>
+            <anvil-component type="Button" name="play_button" prop:text="Listen" prop:role='["btn", "btn-lg", "ic-play"]'></anvil-component>
+            <anvil-component type="Button" name="rec_button" prop:text="Record my voice" prop:role='["btn", "btn-lg", "btn-primary", "ic-mic"]'></anvil-component>
+            <span class="ls-time" anvil:dom-node="time_node" aria-hidden="true">1.1  0:00</span>
+            <canvas class="st-meter" anvil:dom-node="meter_node" aria-hidden="true"></canvas>
+          </div>
+          <p class="du-tip"><i class="ic ic-headphones" aria-hidden="true"></i> Wear headphones, so the music doesn't get into your recording. Four clicks count you in.</p>
+          <anvil-component type="Label" name="status_label" prop:role='["st-status"]'></anvil-component>
+          <div class="nd-split du-split">
+            <section aria-label="Words"><div class="st-prompter" anvil:dom-node="prompter_node" aria-live="polite"></div></section>
+            <section aria-labelledby="du-t">
+              <h2 id="du-t" class="du-h">Your takes</h2>
+              <anvil-component type="Label" name="takes_label" prop:role='["muted"]' prop:text="Nothing yet. Record as often as you like: nobody hears a take until you send it."></anvil-component>
+              <anvil-component type="RepeatingPanel" name="takes_panel" prop:item_template="Humbeat.Items.MyTake" prop:role='["sw-list"]'></anvil-component>
+            </section>
+          </div>
+        </div>
+      </div>
+      <div class="ui-wrap"><div class="ui-empty" anvil:name="missing">
+        <i class="ic ic-users"></i>
+        <h2>This invitation is closed</h2>
+        <anvil-component type="Label" name="missing_label"></anvil-component>
+        <p><a class="ui-btn primary" href="#landing">Make your own song</a></p>
+      </div></div>
+    </div>
+  </anvil-block>
+</anvil-form>

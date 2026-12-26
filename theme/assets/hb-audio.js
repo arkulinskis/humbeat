@@ -621,12 +621,13 @@
 
   function tick() {
     if (!P.playing) return;
-    var ctx = P.ctx, horizon = ctx.currentTime + 0.16, doc = P.doc, end = HB.Doc.lengthBeats(doc);
+    var ctx = P.ctx, horizon = ctx.currentTime + (P.ahead || 0.16), doc = P.doc, end = HB.Doc.lengthBeats(doc);
     var guard = 0;
     while (guard++ < 64) {
       var seg = P.segs[P.segs.length - 1];
       var b = P.next, tb = seg.ctx0 + (b - seg.beat0) * 60 / doc.bpm;
       if (tb > horizon) break;
+      if (tb < ctx.currentTime - 0.005 && b > P.countFrom) { A.late.n++; A.late.max = Math.max(A.late.max, ctx.currentTime - tb); }
       var loop = doc.loop && doc.loop.b > doc.loop.a ? doc.loop : (P.opts.loopAll ? { a: 0, b: end } : null);
       var stop = loop ? loop.b : end + 0.001;
       var b2 = Math.min(b + 0.25, stop);
@@ -650,6 +651,12 @@
     }
     if (P.endAt && ctx.currentTime > P.endAt + 0.3) { A.stop(); if (P.opts.onEnd) P.opts.onEnd(); }
   }
+
+  // Drawing must never make the sound stutter: before something slow (building the 3D song) the next `sec` seconds are
+  // scheduled at once; A.ahead(sec) keeps a longer look-ahead while a 3D view runs. A.late counts notes that came too late (tests).
+  A.late = { n: 0, max: 0 };
+  A.cushion = function (sec) { if (!P.playing) return; var was = P.ahead; P.ahead = sec; tick(); P.ahead = was; };
+  A.ahead = function (sec) { P.ahead = sec; };
 
   // play(doc, fromBeat, {metronome, countIn (beats), takeBuffer(track, takeId), onEnd, loopAll})
   A.play = function (doc, from, opts) {

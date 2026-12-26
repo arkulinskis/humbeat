@@ -117,11 +117,20 @@ def doc_from(stored):
     return stored or new_doc("hopecore")
 
 
-def studio(doc, editable, guest, api, hooks):
-    """A new HB.Studio for the open song. hooks: dict of Python callables (change, save, saveTake, status, recorded)."""
-    opts = js({"doc": doc, "editable": editable, "guest": guest, "api": api, "latencyMs": window.UI.store.get("latency", 0)})
+def studio(doc, editable, guest, api, hooks, key="", rev=0, saves=True):
+    """A new HB.Studio for the open song. hooks: dict of Python callables (change, save, saved, notice, keepVersion, saveTake,
+    status, recorded). key: the song's id ("guest" for a visitor's); rev: the revision the server sent; saves: False = sandbox."""
+    opts = js({"doc": doc, "editable": editable, "guest": guest, "api": api, "latencyMs": window.UI.store.get("latency", 0),
+               "songKey": key, "rev": rev, "saves": saves})
     opts["hooks"] = {name: anvil.js.report_exceptions(fn) for name, fn in hooks.items()}
     return anvil.js.new(HB.Studio, opts)
+
+
+def duet(doc, key, api, hooks):
+    """HB.Duet: a friend's song with your own takes on top (#duet)."""
+    opts = js({"key": key, "api": api, "latencyMs": window.UI.store.get("latency", 0)})
+    opts["hooks"] = {name: anvil.js.report_exceptions(fn) for name, fn in hooks.items()}
+    return anvil.js.new(HB.Duet, js(doc), opts)
 
 
 def preview_genre(gid, on_change=None):

@@ -14,7 +14,7 @@ import anvil.tables as tables
 from anvil.tables import app_tables
 
 from . import common as C
-from . import DemoData, Reactions, Takes
+from . import DemoData, Duets, Reactions, Takes, Versions
 
 GENRES = {"hopecore", "mumble", "metal", "pop80", "teenpop", "storypop", "lofi", "house", "synthwave", "reggaeton",
           "poppunk", "drill", "afrobeats", "ballad", "futurebass", "hyperpop", "disco", "boombap"}
@@ -95,6 +95,14 @@ def _set_finish(r, doc):
         print("Songs._set_finish failed: %r" % (e,))
 
 
+def rev_of(doc):
+    """The song's revision: +1 on every save, kept inside the document (no column needed)."""
+    try:
+        return int((doc or {}).get("rev") or 0)
+    except (TypeError, ValueError, AttributeError):
+        return 0
+
+
 def _clean_doc(doc):
     """The browser's JSON text (or dict) -> a dict we are willing to store, or a message."""
     if isinstance(doc, str):
@@ -168,7 +176,8 @@ def get_song(song_id):
     if not _readable(r, me) or r is None:
         return C.fail("That song doesn't exist, or it's private.")
     mine = me is not None and r["owner"] == me
-    return C.ok(song=dict(_summary(r, me), doc=r["doc"] or {}, takes=Takes.takes_for(r), can_edit=mine))
+    return C.ok(song=dict(_summary(r, me), doc=r["doc"] or {}, takes=Takes.takes_for(r), can_edit=mine, rev=rev_of(r["doc"]),
+                          waiting=Duets.waiting(r) if mine else 0))
 
 
 @anvil.server.callable(require_user=True)
@@ -185,6 +194,7 @@ def create_song(title, genre, doc):
         return C.fail("You have %d songs, the most one account can keep. Delete some old ones first." % MAX_SONGS)
     clean["title"] = C.text(title, 80) or clean["title"]
     clean["takes"] = {}
+    clean["rev"] = 1
     st = _stats(clean)
     r = app_tables.songs.add_row(owner=me, title=clean["title"], genre=genre, doc=clean, cover_seed=secrets.randbelow(99999) + 1,
                                  shared=False, featured=False, plays=0, created=C.now(), updated=C.now(), is_demo=False, **st)
@@ -193,7 +203,9 @@ def create_song(title, genre, doc):
 
 
 @anvil.server.callable(require_user=True)
-def save_song(song_id, doc):
+def save_song(song_id, doc, base=None):
+    """base: the revision the browser's version was made from. If the song was saved somewhere else since, nothing is
+    overwritten and the reply says conflict. (None = an older page that doesn't send it.)"""
     me = C.require_user()
     r = _row(song_id)
     if r is None or r["owner"] != me:
@@ -201,10 +213,29 @@ def save_song(song_id, doc):
     clean, err = _clean_doc(doc)
     if err or clean is None:
         return C.fail(err or "The song arrived damaged.")
+    try:
+        Versions.before_save(r, r["doc"])
+    except Exception as e:  # an automatic version is a bonus: the save itself must go on, but say what broke
+        print("Versions.before_save failed: %r" % (e,))
+    if not _store(r, clean, base):
+        return dict(C.fail("This song was changed in another tab or on another device."), conflict=True)
+    _set_finish(r, clean)
+    return C.ok(updated=C.iso(r["updated"]), finish=_finish_of(r), rev=clean["rev"])
+
+
+@tables.in_transaction
+def _store(r, clean, base):
+    """Check the revision and write in one step, so two saves at the same moment can't both win."""
+    now = rev_of(r["doc"])
+    try:
+        if base is not None and int(base) != now:
+            return False
+    except (TypeError, ValueError):
+        return False
+    clean["rev"] = now + 1
     genre = clean.get("genre") if clean.get("genre") in GENRES else r["genre"]
     r.update(doc=clean, title=clean["title"], genre=genre, updated=C.now(), **_stats(clean))
-    _set_finish(r, clean)
-    return C.ok(updated=C.iso(r["updated"]), finish=_finish_of(r))
+    return True
 
 
 @anvil.server.callable(require_user=True)
@@ -230,6 +261,8 @@ def delete_song(song_id):
         return C.ok()
     if r["owner"] != me and not C.is_admin(me):
         return C.fail("You can only delete your own songs.")
+    Duets.delete_for(r)
+    Versions.delete_for(r)
     Takes.delete_for(r)
     Reactions.delete_for(r)
     r.delete()
@@ -253,6 +286,7 @@ def duplicate_song(song_id, doc=None):
     if err or clean is None:
         return C.fail(err or "The song arrived damaged.")
     mine = r["owner"] == me
+    clean["rev"] = 1
     clean["title"] = C.text(("Copy of " if mine else "") + clean["title"], 80)
     n = app_tables.songs.add_row(owner=me, title=clean["title"], genre=r["genre"], doc=clean, cover_seed=secrets.randbelow(99999) + 1,
                                  shared=False, featured=False, plays=0, created=C.now(), updated=C.now(), is_demo=False, **_stats(clean))
@@ -300,12 +334,12 @@ def _date(d):
 def made_by(r, takes=None):
     """Facts for the listen page's "Made by a person" panel (None for demo songs): what this person recorded,
     wrote and arranged, and when. Only counts, never claims."""
-    doc = r["doc"] or {}
+    doc: dict = r["doc"] or {}
     if not isinstance(doc, dict) or doc.get("from_recipe"):
         return None
     clips = [c for c in doc.get("clips") or [] if isinstance(c, dict)]
     used = set(c.get("take") for c in clips if c.get("take"))
-    doc_takes = doc.get("takes") if isinstance(doc.get("takes"), dict) else {}
+    doc_takes: dict = doc["takes"] if isinstance(doc.get("takes"), dict) else {}
     sung = 0.0
     for tid in used:
         t = doc_takes.get(tid) or {}
@@ -313,9 +347,9 @@ def made_by(r, takes=None):
             sung += float(t.get("sec") or (takes or {}).get(tid, {}).get("sec") or 0)
         except (TypeError, ValueError, AttributeError):
             pass
-    lyrics = doc.get("lyrics") if isinstance(doc.get("lyrics"), dict) else {}
+    lyrics: dict = doc["lyrics"] if isinstance(doc.get("lyrics"), dict) else {}
     words = sum(len(str(v or "").split()) for v in lyrics.values())
-    pats = doc.get("patterns") if isinstance(doc.get("patterns"), dict) else {}
+    pats: dict = doc["patterns"] if isinstance(doc.get("patterns"), dict) else {}
     hummed = sum(1 for c in clips if c.get("pat") and str((pats.get(c.get("pat")) or {}).get("name") or "") in ("Hummed melody", "Beatbox"))
     return {"takes": len(used), "sung": int(round(sung)), "words": words, "tracks": len(doc.get("tracks") or []),
             "hummed": hummed, "started": _date(r["created"]), "updated": _date(r["updated"]), "by": C.name_of(r["owner"])}

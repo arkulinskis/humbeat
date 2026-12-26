@@ -6,6 +6,7 @@
           <anvil-component type="TextBox" name="title_box" prop:role='["st-title"]' prop:placeholder="Name your song"></anvil-component>
           <anvil-component type="Label" name="save_label" prop:role='["st-save"]'></anvil-component>
           <div class="st-readout" aria-hidden="true"><span class="st-time" anvil:dom-node="time_node">1.1  0:00</span><canvas class="st-meter" anvil:dom-node="meter_node"></canvas></div>
+          <anvil-component type="Button" name="relief_button" prop:text="Show in 3D" prop:role='["btn", "btn-ghost", "ic-layers", "st-3d"]'></anvil-component>
           <anvil-component type="Button" name="play_button" prop:text="Play" prop:role='["btn", "btn-primary", "ic-play", "st-play"]'></anvil-component>
           <anvil-component type="Button" name="rec_button" prop:text="Record" prop:role='["btn", "ic-rec", "st-rec"]'></anvil-component>
         </div>
@@ -41,7 +42,14 @@
           <anvil-component type="Label" name="banner_label" prop:role='["st-banner-text"]'></anvil-component>
           <anvil-component type="Button" name="banner_button" prop:role='["btn", "btn-sm", "btn-primary"]'></anvil-component>
         </div>
+        <div class="st-notice" anvil:name="notice_box" role="alert">
+          <i class="ic ic-shield" aria-hidden="true"></i>
+          <anvil-component type="Label" name="notice_label" prop:role='["st-notice-text"]'></anvil-component>
+          <anvil-component type="Button" name="notice_a" prop:role='["btn", "btn-sm", "btn-primary"]'></anvil-component>
+          <anvil-component type="Button" name="notice_b" prop:role='["btn", "btn-sm"]'></anvil-component>
+        </div>
         <anvil-component type="Label" name="status_label" prop:role='["st-status"]'></anvil-component>
+        <div class="st-relief" anvil:name="relief_box"><div class="rel" anvil:dom-node="relief_node"></div></div>
         <div class="st-work" anvil:name="work">
           <div class="st-main">
             <div class="st-prompter" anvil:dom-node="prompter_node" aria-live="polite"></div>

@@ -31,6 +31,10 @@ class RecordTab(RecordTabTemplate):
     def rec_button_click(self, **event_args):
         self.page.cmd("record")
 
+    @handle("sing_button", "click")
+    def sing_button_click(self, **event_args):
+        self.page.open_sing()
+
     @handle("hum_button", "click")
     def hum_button_click(self, **event_args):
         self.page.open_hum("hum")

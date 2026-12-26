@@ -8,6 +8,7 @@
 (function (root) {
   'use strict';
   var HB = root.HB = root.HB || {};
+  HB.assetBase = ((document.currentScript && document.currentScript.src) || '').replace(/hb-studio\.js.*$/, '');
   var T = HB.theory, A = HB.audio, V = HB.voice;
   var LANE_H = 68, HEAD_H = 50;
 
@@ -100,6 +101,10 @@
     st.undo = []; st.redo = []; st.clip = null;
     st.pos = 0; st.zoom = 22; st.follow = true; st.metronome = false; st.countIn = true; st.prompterOn = false;
     st.latencyMs = Number(st.opts.latencyMs || 0);
+    st.songKey = st.opts.songKey || (st.opts.guest ? 'guest' : ''); st.saves = st.editable && st.opts.saves !== false;
+    st.rev = st.opts.guest ? (HB.safe ? HB.safe.guestRev() : '') : Number(st.opts.rev || 0);
+    st.keys = {}; st.unstored = {}; st.dirty = false; st.notices = [];
+    Object.keys(st.doc.takes).forEach(function (id) { if (st.doc.takes[id].key) st.keys[id] = st.doc.takes[id].key; });
     st.mode = 'idle'; st.takes = {}; st.processed = {}; st.views = [];
     st.status = '';
     st._raf = 0; st._saveT = 0; st._chT = 0; st._live = null;
@@ -107,6 +112,7 @@
     st._key = function (e) { st.onKey(e); };
     document.addEventListener('keydown', st._key);
     st.loop();
+    if (st.saves || st.opts.guard) st.guard();
   }
   HB.Studio = Studio;
   var S = Studio.prototype;
@@ -134,17 +140,152 @@
     var st = this;
     if (docChanged) {
       A.update(st.doc);
+      st.dirty = true;
       clearTimeout(st._saveT);
       st._saveT = setTimeout(function () { st.save(); }, 1200);
+      if (st.saves && !st.opts.guest && !st._bakT) st._bakT = setTimeout(function () { st._bakT = 0; st.backup(); }, 400);
     }
     st.draw();
     st.notify();
   };
+  // Saving. A visitor's song goes to this browser at once. A member's goes to the server one save at a time, with the
+  // revision it was based on: if another tab or device saved in between, nothing is overwritten and the person chooses.
   S.save = function () {
-    clearTimeout(this._saveT); this._saveT = 0;
-    if (this.editable && this.hooks.save) this.hooks.save(JSON.stringify(this.doc));
+    var st = this; clearTimeout(st._saveT); st._saveT = 0;
+    if (!st.saves) return;
+    if (st.conflict) { st.backup(); return; }
+    if (st.opts.guest) { st.saveGuest(false); return; }
+    if (!st.hooks.save) return;
+    if (st._saving) { st._again = true; return; }
+    st._saving = true; st._again = false; st.dirty = false; st.saveState('saving');
+    var back = function (r) {
+      st._saving = false;
+      try { r = r ? JSON.parse(String(r)) : {}; } catch (e) { r = {}; }
+      if (r.ok) {
+        st.rev = r.rev; st._fails = 0;
+        if (!st.dirty && !st._again) { st.saveState('saved'); st.dropBackup(); }
+        if (st._again) st.save();
+        return;
+      }
+      st.dirty = true; st.backup();
+      if (r.conflict) { st.conflict = true; st.saveState('conflict'); st.notice({ kind: 'conflict', text: 'This song was changed in another tab or on another device. Nothing was overwritten: your version is safe here. What should happen to it?', a: 'Keep mine as a copy', b: 'Open the newer one' }); return; }
+      if (r.refused) { st.saveState('refused', r.error); return; }
+      st._fails = (st._fails || 0) + 1; st.saveState('offline');
+      if (!st._dead) { clearTimeout(st._retryT); st._retryT = setTimeout(function () { st.save(); }, Math.min(60000, 4000 * st._fails)); }
+    };
+    Promise.resolve(st.hooks.save(JSON.stringify(st.doc), st.rev)).then(back, function (e) { console.warn('save failed', e); back(''); });
+  };
+  S.saveState = function (state, text) { this.savedState = state; if (this.hooks.saved) this.hooks.saved(state, text || ''); };
+  S.saveGuest = function (force) {
+    var st = this, X = HB.safe, now = Date.now(), prev = null;
+    if (!st._verAt || now - st._verAt > 600000) { try { prev = root.localStorage.getItem('humbeat.guest.song'); } catch (e) { prev = null; } }
+    var r = X.saveGuest(st.doc, st.rev, force);
+    if (r.conflict) { st.conflict = true; st.saveState('conflict'); st.notice({ kind: 'conflict', text: 'Your song was changed in another tab of this browser. Nothing was overwritten. Which one do you want to go on with? The other is kept in File > Versions.', a: 'This one', b: 'The other one' }); return; }
+    if (r.ok) {
+      st.rev = r.rev; st.dirty = false; st.saveState('browser');
+      if (prev && prev !== 'null' && st.undo.length) { st._verAt = now; X.addVersion(prev, 'Automatic', true).catch(function (e) { console.warn('version', e); }); }
+      return;
+    }
+    X.put('backup', 'guest', { doc: r.text, at: now }).then(function () { st.rev = X.guestRev(); st.dirty = false; st.saveState('browser'); }, function () {
+      st.saveState('full');
+      st.notice({ kind: 'full', text: 'This browser has no room left, so your last changes are not saved. Download a backup file now, or create a free account.', a: 'Download a backup', b: '' });
+    });
+  };
+  S.backup = function () { var st = this; if (!st.saves || st.opts.guest) return; HB.safe.put('backup', st.songKey + '|' + HB.safe.tab, { doc: JSON.stringify(st.doc), rev: st.rev, at: Date.now(), song: st.songKey }).catch(function (e) { console.warn('backup', e); }); };
+  S.dropBackup = function () { clearTimeout(this._bakT); this._bakT = 0; HB.safe.del('backup', this.songKey + '|' + HB.safe.tab).catch(function () {}); };
+
+  // ---- one notice at a time: {kind, text, a, b, data}; Python shows it and calls cmd('notice', {pick: 'a' | 'b'})
+  S.notice = function (n) { this.notices = this.notices.filter(function (x) { return x.kind !== n.kind; }); if (n.kind === 'conflict' || n.kind === 'full') this.notices.unshift(n); else this.notices.push(n); this.showNotice(); };
+  S.showNotice = function () { var n = this.notices[0]; if (this.hooks.notice) this.hooks.notice(JSON.stringify(n ? { kind: n.kind, text: n.text, a: n.a || '', b: n.b || '' } : null)); };
+  S.closeNotice = function () { this.notices.shift(); this.showNotice(); };
+  S.pickNotice = function (pick) {
+    var st = this, n = st.notices[0]; if (!n) return; st.closeNotice();
+    if (n.kind === 'recover') { if (pick === 'a') st.recover(n.data); else HB.safe.recDrop(n.data.id); }
+    else if (n.kind === 'full') { st.exportBackup(); }
+    else if (n.kind === 'unstored') { if (pick === 'a') Object.keys(st.unstored).forEach(function (id) { var t = st.takes[id]; if (t && t.samples) download(A.wavMono(t.samples, t.sr), safeName(st.doc.title) + '-recording.wav'); }); }
+    else if (n.kind === 'restored') { if (pick === 'b') st.doUndo(); }
+    else if (n.kind === 'conflict' && st.opts.guest) {
+      var other = root.localStorage.getItem('humbeat.guest.song');
+      if (pick === 'a') { HB.safe.addVersion(other, 'From the other tab', false).then(function () { st.conflict = false; st.saveGuest(true); }, function (e) { st.setStatus('The other version could not be kept: ' + e.message, 'error'); }); }
+      else HB.safe.addVersion(JSON.stringify(st.doc), 'From this tab', false).then(function () { st.saves = false; root.location.reload(); }, function (e) { st.setStatus('This version could not be kept: ' + e.message, 'error'); });
+    }
+  };
+
+  // ---- what a new visit looks for: a recording that was cut off, changes that never reached the server, another open tab
+  S.guard = function () {
+    var st = this, X = HB.safe; if (!X || !st.songKey) return;
+    st._bye = function (e) { if (st.mode === 'rec' || Object.keys(st.unstored).length || st.savedState === 'full') { e.preventDefault(); e.returnValue = ''; } };
+    root.addEventListener('beforeunload', st._bye);
+    st._online = function () { st.uploadPending(); if (st.dirty) st.save(); };
+    root.addEventListener('online', st._online);
+    V.onLost = function () { if (st.mode === 'rec') { st.stop(); st.setStatus('The microphone was disconnected. What you sang until then is kept.', 'error'); } };
+    X.recFind(st.songKey).then(function (l) {
+      l.forEach(function (m) {
+        X.recRead(m.id).then(function (x) {
+          var sec = x.length / m.sr; if (st._dead) return;
+          if (sec < 1) { X.recDrop(m.id); return; }
+          m.samples = x;
+          st.notice({ kind: 'recover', text: 'A recording was cut off ' + new Date(m.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + ' (' + fmtTime(sec) + '). Humbeat kept it while you sang.', a: 'Put it back', b: 'Throw it away', data: m });
+        });
+      });
+    }).catch(function (e) { console.warn('journal', e); });
+    if (!st.opts.guest) { st.findBackups(); st.uploadPending(); }
+    if (root.BroadcastChannel) {
+      st._bc = new root.BroadcastChannel('humbeat');
+      st._bc.onmessage = function (e) {
+        if (!e.data || e.data.song !== st.songKey || e.data.tab === X.tab) return;
+        if (e.data.hi) st._bc.postMessage({ song: st.songKey, tab: X.tab });
+        else st.notice({ kind: 'twotabs', text: 'This song is also open in another tab. Work in one of them: if both change it, Humbeat asks before anything is replaced.', a: 'Got it', b: '' });
+      };
+      st._bc.postMessage({ song: st.songKey, tab: X.tab, hi: true });
+    }
+  };
+  S.findBackups = function () {
+    var st = this, X = HB.safe, start = X.canon(st.doc);
+    X.all('backup', st.songKey + '|').then(function (l) {
+      l.forEach(function (x) {
+        if (x.key === st.songKey + '|' + X.tab) return;
+        setTimeout(function () {   // a tab that is still open writes and clears its own entry: only a left-over one counts
+          X.get('backup', x.key).then(function (b) {
+            if (!b || st._dead || b.at !== x.value.at) return;
+            var d = JSON.parse(b.doc), done = function () { return X.del('backup', x.key); };
+            if (X.canon(d) === start) { done(); return; }
+            if (b.rev === st.rev && !st.undo.length && !st.dirty) {
+              st.snapshot(); d.takes = Object.assign({}, d.takes, st.doc.takes); st.doc = d; st.normalize(); st.loadTakes(); st.afterHistory(); done();
+              st.notice({ kind: 'restored', text: 'Your last changes had not reached the server when the page closed. They are back.', a: 'Good', b: 'Undo them' });
+            } else if (st.hooks.keepVersion) {
+              Promise.resolve(st.hooks.keepVersion(b.doc, 'Unsaved changes')).then(function (ok) {
+                if (!ok) return; done();
+                st.notice({ kind: 'kept', text: 'This browser had changes that never reached the server, and the song has moved on since. They are kept in File > Versions as "Unsaved changes".', a: 'Got it', b: '' });
+              });
+            }
+          });
+        }, Math.max(0, 5000 - (Date.now() - x.value.at)));
+      });
+    }).catch(function (e) { console.warn('backups', e); });
+  };
+  S.recover = function (m) {
+    var st = this, off = Math.max(0, m.beat0 - (m.t0 || m.beat0) + m.lat), store = V.toStorageRate(m.samples, m.sr);
+    var tr = st.track(m.track); if (!tr || tr.kind !== 'voice') tr = st.voiceTrack();
+    if (st.addTake(store, off, m.from, tr.id)) HB.safe.recDrop(m.id);
+  };
+
+  // ---- replace the whole document in one undoable step (a restored version, a backup)
+  S.loadDoc = function (text) {
+    var st = this, d = JSON.parse(text); if (st.mode !== 'idle') st.stop();
+    st.snapshot(); d.takes = Object.assign({}, d.takes, st.doc.takes); delete d.rev; delete d.savedAt;
+    st.doc = d; st.normalize(); st.pos = 0; st.sel.section = null; st.loadTakes(); st.afterHistory();
+  };
+  S.exportBackup = function () {
+    var st = this; st.setStatus('Packing the song and its recordings...');
+    return HB.safe.pack(st.doc, st.takes).then(function (r) {
+      download(r.blob, safeName(st.doc.title) + '.humbeat');
+      st.setStatus('Backup downloading (' + Math.max(0.1, r.blob.size / 1048576).toFixed(1) + ' MB): the song and its recordings in one file. File > Open a backup brings it back.' + (r.missing ? ' ' + r.missing + ' recording(s) could not be read and are not in it.' : ''), r.missing ? 'error' : 'ok');
+      return r;
+    }, function (e) { st.setStatus('The backup could not be made: ' + e.message, 'error'); });
   };
   S.flush = function () { if (this._saveT) this.save(); };
+  S.idle = function () { return !this._saveT && !this._saving && !this._bakT; };
   S.notify = function () {
     var st = this;
     if (st._chT) return;
@@ -313,6 +454,10 @@
       V.startRecording();
       A.play(st.doc, from, { countIn: st.countIn ? 4 : 0, metronome: st.metronome, takeBuffer: st.takeBuffer.bind(st), onEnd: function () { st.stop(); } });
       st._rec.beat0 = A.startTime();
+      if (HB.safe && st.songKey) {
+        var ax = A.ctx(), j = st._rec.journal = HB.safe.recStart({ song: st.songKey, track: tr.id, from: from, beat0: st._rec.beat0, lat: st.micLag(), bpm: st.doc.bpm, sr: ax.sampleRate, title: st.doc.title });
+        V.onChunk = j.block; HB.safe.persist();
+      }
       st.setStatus('Recording. Press Stop (or Space) when you are done.', 'rec');
       if (!st.prompterOn && Object.keys(st.doc.lyrics).length) st.showPrompter(true, true);
       st.changed(false);
@@ -326,14 +471,19 @@
   S.finishRecording = function () {
     var st = this, rec = st._rec; st._rec = null;
     if (!rec) return;
+    V.onChunk = null;
     var raw = V.stopRecording();
     if (st._autoPrompter) { st.showPrompter(false); st._autoPrompter = false; }
     if (rec.kind === 'hum' || rec.kind === 'beatbox') { st._hum = { kind: rec.kind, raw: raw, beat0: rec.beat0, from: rec.from, track: rec.track }; if (st.hooks.recorded) st.hooks.recorded(rec.kind); return; }
-    var ctx = A.ctx(), lat = (ctx.outputLatency || 0) + (ctx.baseLatency || 0) + 0.012 + st.latencyMs / 1000;
     var store = V.toStorageRate(raw.samples, raw.sr);
-    var offset = Math.max(0, rec.beat0 - raw.t0 + lat), dur = store.samples.length / store.sr - offset;
-    if (dur < 0.3) { st.setStatus('That recording was too short to keep.', 'error'); return; }
-    var id = HB.uid('k'), track = st.track(rec.track);
+    st.addTake(store, Math.max(0, rec.beat0 - raw.t0 + st.micLag()), rec.from, rec.track, rec.journal);
+  };
+  S.micLag = function () { var ctx = A.ctx(); return (ctx.outputLatency || 0) + (ctx.baseLatency || 0) + 0.012 + this.latencyMs / 1000; };
+  // a recording (from the microphone, or one that was cut off) becomes a take and a clip
+  S.addTake = function (store, offset, from, trackId, journal) {
+    var st = this, dur = store.samples.length / store.sr - offset, rec = { from: from };
+    if (dur < 0.3) { st.setStatus('That recording was too short to keep.', 'error'); if (journal) journal.end(); return false; }
+    var id = HB.uid('k'), track = st.track(trackId) || st.voiceTrack();
     st.takes[id] = { samples: store.samples, sr: store.sr };
     st.mutate(function () {
       st.doc.takes[id] = { sec: Math.round(store.samples.length / store.sr * 10) / 10, sr: store.sr, at: new Date().toISOString() };
@@ -342,19 +492,47 @@
       st.doc.clips.push(c); st.sel.clip = c.id;
     });
     st.setStatus('Recorded ' + dur.toFixed(1) + ' s. Saving the take...', 'ok');
-    st.storeTake(id, store.samples, store.sr);
+    st.storeTake(id, store.samples, store.sr, journal);
+    return true;
   };
-  S.storeTake = function (id, samples, sr) {
-    var st = this, blob = A.wavMono(samples, sr), sec = samples.length / sr;
-    var done = function (key) {
-      if (key) st.doc.takes[id].key = key;
-      else st.doc.takes[id].local = true;
-      st.setStatus('Take saved.', 'ok');
-      st.save();
+  // First into this browser (safe within a moment), then, for members, to the server; the browser copy goes once it's there.
+  S.storeTake = function (id, samples, sr, journal) {
+    var st = this, blob = A.wavMono(samples, sr), sec = samples.length / sr, member = !st.opts.guest && st.hooks.saveTake;
+    st.unstored[id] = 1;
+    IDB.put(id, blob).then(function () { return member ? HB.safe.put('pending', id, { id: id, song: st.songKey, sec: sec }) : null; }).then(function () {
+      delete st.unstored[id]; if (journal) journal.end();
+      if (st.doc.takes[id]) st.doc.takes[id].local = true;
+      if (!member) { st.setStatus('Take saved.', 'ok'); st.save(); } else st.uploadTake(id, blob, sec);
+    }, function (e) {
+      console.warn('take not stored here', e);
+      if (member) { st.uploadTake(id, blob, sec); return; }
+      st.setStatus('This browser has no room for the recording.', 'error');
+      st.notice({ kind: 'unstored', text: 'This browser has no room for the recording: it is only in this tab. Download it now so it can\'t get lost, or free some space on this device.', a: 'Download the recording', b: '' });
+    });
+  };
+  S.uploadTake = function (id, blob, sec) {
+    var st = this; st._up = st._up || {}; if (st._up[id]) return Promise.resolve(false); st._up[id] = 1;
+    var fail = function (e) {
+      delete st._up[id]; if (e) console.warn('upload', e); if (st._dead) return false;
+      if (st.unstored[id]) st.notice({ kind: 'unstored', text: 'The recording could not be sent to your account and this browser has no room for it: it is only in this tab. Download it now so it can\'t get lost.', a: 'Download the recording', b: '' });
+      else st.setStatus('The take is safe in this browser but not in your account yet. Humbeat keeps trying.', 'error');
+      clearTimeout(st._upT); st._upT = setTimeout(function () { st.uploadPending(); if (st.unstored[id]) st.uploadTake(id, blob, sec); }, 30000);
+      return false;
     };
-    if (st.opts.guest || !st.hooks.saveTake) { IDB.put(id, blob).then(function () { done(null); }, function () { st.setStatus('Could not keep the recording in this browser.', 'error'); }); return; }
-    Promise.resolve(st.hooks.saveTake(id, blob, sec)).then(function (key) { if (key) done(String(key)); else st.setStatus('The take could not be saved. It plays until you leave the page.', 'error'); },
-      function () { st.setStatus('The take could not be saved. It plays until you leave the page.', 'error'); });
+    return Promise.resolve(st.hooks.saveTake(id, blob, sec)).then(function (key) {
+      if (!key) return fail();
+      key = String(key); st.keys[id] = key; delete st._up[id]; delete st.unstored[id];
+      if (st.doc.takes[id]) { st.doc.takes[id].key = key; delete st.doc.takes[id].local; }
+      HB.safe.del('pending', id).then(function () { return IDB.del(id); }).catch(function (e) { console.warn('tidy', e); });
+      if (!st._dead) { st.setStatus('Take saved.', 'ok'); st.dirty = true; st.save(); }
+      return true;
+    }, fail);
+  };
+  S.uploadPending = function () {
+    var st = this; if (st.opts.guest || !st.hooks.saveTake) return;
+    HB.safe.all('pending').then(function (l) {
+      l.forEach(function (x) { if (x.value.song === st.songKey && !st._dead) IDB.get(x.key).then(function (b) { if (b) return st.uploadTake(x.key, b, x.value.sec); return HB.safe.del('pending', x.key); }); });
+    }).catch(function (e) { console.warn('pending', e); });
   };
   S.loadTakes = function () {
     var st = this, ids = Object.keys(st.doc.takes).filter(function (id) { return !st.takes[id]; });
@@ -680,6 +858,7 @@
   S.doRedo = function () { var st = this; if (!st.redo.length) return; st.undo.push(JSON.stringify(st.doc)); st.doc = JSON.parse(st.redo.pop()); st.afterHistory(); };
   S.afterHistory = function () {
     var st = this; st._live = null;
+    Object.keys(st.doc.takes).forEach(function (id) { if (st.keys[id]) { st.doc.takes[id].key = st.keys[id]; delete st.doc.takes[id].local; } });  // undo steps from before the upload
     if (!st.track(st.sel.track)) st.sel.track = (st.doc.tracks[0] || {}).id || null;
     if (!st.clipById(st.sel.clip)) st.sel.clip = null;
     if (A.playing() && st.mode === 'play') { var p = A.position(); A.stop(); st.play(p); }
@@ -741,6 +920,49 @@
         return { files: files.map(function (f) { return f.name; }), size: zip.size, zip: zip, stems: stems };
       });
     }, function (e) { st.setStatus('The stems could not be made: ' + e, 'error'); throw e; });
+  };
+
+  // The export dialog: o = {format: 'mp3' | 'wav16' | 'wav24', kbps, target (LUFS) or 0, section: id or ''}
+  S.exportSong = function (o) {
+    var st = this, d = st.doc, from = 0, to = st.len(), sec = null;
+    if (st._exporting) return Promise.resolve(false);
+    if (o.section) d.sections.forEach(function (s) { if (s.id === o.section) { sec = s; from = st.sectionStart(s.id); to = from + s.bars * 4; } });
+    st._exporting = true; st.setStatus('Mixing ' + (sec ? sec.name : 'your song') + '...'); st.prepareVoices();
+    var fin = function (r) { st._exporting = false; return r; };
+    return A.render(d, { takeBuffer: st.takeBuffer.bind(st), from: from, to: to }).then(function (buf) {
+      var ch = [buf.getChannelData(0).slice(), buf.getChannelData(1).slice()];
+      return new Promise(function (res, rej) {
+        var w = new Worker(HB.assetBase + 'hb-export-worker.js?v=1');
+        w.onerror = function (e) { w.terminate(); rej(new Error(e.message || 'the encoder did not start')); };
+        w.onmessage = function (e) {
+          if (e.data.step) { st.setStatus(e.data.step); return; }
+          w.terminate();
+          if (e.data.error) { rej(new Error(e.data.error)); return; }
+          res({ data: e.data.done, info: e.data.info, seconds: buf.duration });
+        };
+        w.postMessage({ ch: ch, sr: buf.sampleRate, format: o.format, kbps: o.kbps || 192, target: o.target || 0 }, [ch[0].buffer, ch[1].buffer]);
+      });
+    }).then(function (r) {
+      var mp3 = o.format === 'mp3', blob = new Blob([r.data], { type: mp3 ? 'audio/mpeg' : 'audio/wav' });
+      if (!o.noDownload) { download(blob, safeName(d.title + (sec ? ' ' + sec.name : '')) + (mp3 ? '.mp3' : '.wav')); if (st.editable) st.markDone('out'); }
+      st.setStatus((mp3 ? 'MP3' : 'WAV') + ' downloading: ' + fmtTime(r.seconds) + ', ' + (blob.size / 1048576).toFixed(1) + ' MB' + (isFinite(r.info.after) ? ', loudness ' + r.info.after.toFixed(1) + ' LUFS (it was ' + r.info.before.toFixed(1) + ')' : '') + '.', 'ok');
+      return fin(Object.assign({ blob: blob }, r));
+    }).catch(function (e) { st.setStatus('The export did not work: ' + e.message, 'error'); return fin(false); });
+  };
+
+  // ---- a take a friend sent through a "Sing with me" link joins the song on its own voice track
+  S.friendTake = function (t) {
+    var st = this;
+    if (st.doc.clips.some(function (c) { return c.take === t.id; })) return false;
+    st.keys[t.id] = t.key;
+    st.mutate(function () {
+      var tr = st.addTrack('voice', 'natural', true, (t.by + "'s voice").slice(0, 40)), dur = t.sec - t.offset;
+      st.doc.takes[t.id] = { sec: t.sec, key: t.key, by: t.by };
+      var start = clamp(t.start, 0, st.len() - 1), c = { id: HB.uid('c'), track: tr.id, start: start, len: clamp(Math.ceil(dur * st.doc.bpm / 60 / 4) * 4, 1, st.len() - start), take: t.id, offset: t.offset };
+      st.doc.clips.push(c); st.sel.clip = c.id;
+    });
+    st.loadTakes();
+    return true;
   };
 
   S.exportMidi = function () { download(A.midi(this.doc), safeName(this.doc.title) + '.mid'); if (this.editable) this.markDone('out'); this.setStatus('MIDI file downloading: open it in any music app.', 'ok'); };
@@ -822,6 +1044,10 @@
       case 'stems': st.exportStems(); break;
       case 'melody': return JSON.stringify(st.melody(a.id, a.seed, a.inst));
       case 'midi': st.exportMidi(); break;
+      case 'backup': st.exportBackup(); break;
+      case 'export': st.exportSong(a); break;
+      case 'friendtake': return JSON.stringify({ ok: st.friendTake(a) });
+      case 'notice': st.pickNotice(a.pick); break;
       case 'cleantakes': return JSON.stringify({ removed: st.cleanTakes() });
       case 'previewnote': A.previewNote(a.inst, a.midi || 60, 0.6); break;
       case 'previewchord':
@@ -854,13 +1080,15 @@
   };
   S.cleanTakes = function () {
     var st = this, used = {}, n = 0; st.doc.clips.forEach(function (c) { if (c.take) used[c.take] = 1; });
-    st.mutate(function () { Object.keys(st.doc.takes).forEach(function (k) { if (!used[k]) { delete st.doc.takes[k]; n++; } }); });
+    st.mutate(function () { Object.keys(st.doc.takes).forEach(function (k) { if (!used[k]) { delete st.doc.takes[k]; delete st.keys[k]; n++; } }); });
+    if (n) { st.undo = []; st.redo = []; st.save(); }  // the sound files go too, so undo can't bring them back
     return n;
   };
 
   // ---- keyboard
   S.onKey = function (e) {
     var st = this, t = e.target, tag = (t && t.tagName) || '';
+    if (st.opts.keys === false) return;
     if (/INPUT|TEXTAREA|SELECT/.test(tag) || (t && t.isContentEditable)) return;
     if (document.querySelector('.anvil-modal.in, .modal.in')) return;
     var k = e.key, mod = e.ctrlKey || e.metaKey;
@@ -897,9 +1125,14 @@
   S.draw = function () { this.views.forEach(function (v) { if (v.draw) v.draw(); }); };
   S.destroy = function () {
     var st = this;
-    st.flush();
+    if (st.mode === 'rec') st.stop();  // leaving the page keeps what was sung so far
+    st.flush(); st._dead = true;
     if (st.mode !== 'idle') { A.stop(); if (V.recording()) V.stopRecording(); }
-    st.mode = 'idle';
+    st.mode = 'idle'; V.onChunk = null; V.onLost = null;
+    clearTimeout(st._retryT); clearTimeout(st._upT);
+    if (st._bye) root.removeEventListener('beforeunload', st._bye);
+    if (st._online) root.removeEventListener('online', st._online);
+    if (st._bc) st._bc.close();
     root.cancelAnimationFrame(st._raf); clearInterval(st._bgT);
     document.removeEventListener('keydown', st._key);
     st.views.forEach(function (v) { if (v.destroy) v.destroy(); });
@@ -1292,10 +1525,51 @@
   // ------------------------------------------------------------------ a listen-only player (share pages)
   HB.Player = function (doc, opts) {
     var p = this; opts = opts || {};
-    p.st = new Studio({ doc: doc, editable: false, api: opts.api, guest: false, hooks: { change: opts.change || function () {}, status: opts.status || function () {} } });
+    p.st = new Studio({ doc: doc, editable: false, api: opts.api, guest: false, keys: opts.keys, hooks: { change: opts.change || function () {}, status: opts.status || function () {} } });
   };
   HB.Player.prototype.toggle = function () { this.st.toggle(); return this.st.mode !== 'idle'; };
   HB.Player.prototype.destroy = function () { this.st.destroy(); };
+
+  // ------------------------------------------------------------------ singing on a friend's song (#duet/<key>)
+  // The whole song plays; your takes go on one extra track in this browser until you send one.
+  HB.Duet = function (doc, opts) {
+    var p = this, o = opts || {}, d = typeof doc === 'string' ? JSON.parse(doc) : doc, key = 'duetmine|' + o.key;
+    p.mine = 'tduet'; p.key = key; p.sent = {};
+    d.tracks = (d.tracks || []).concat([{ id: p.mine, kind: 'voice', role: 'voice', color: 2, inst: 'voice', name: 'You', vol: 0.95, pan: 0, mute: false, solo: false, oct: 0 }]);
+    d.loop = null;
+    var st = p.st = new Studio({ doc: d, guest: true, saves: false, guard: true, songKey: 'duet:' + o.key, api: o.api, latencyMs: o.latencyMs, hooks: o.hooks || {} });
+    V.applyPreset(st.track(p.mine), 'natural'); st.track(p.mine).vol = 0.95; st.sel.track = p.mine;
+    var add = st.addTake;
+    st.addTake = function (store, offset, from, trackId, journal) { var ok = add.call(st, store, offset, from, p.mine, journal); if (ok) { p.pick(st.doc.clips[st.doc.clips.length - 1].take); p.keep(); } return ok; };
+    p.ready = HB.safe.get('backup', key).then(function (b) {
+      if (!b) return;
+      b.clips.forEach(function (c) { st.doc.takes[c.take] = b.takes[c.take]; st.doc.clips.push(c); }); p.sent = b.sent || {};
+      st.loadTakes(); st.changed(false);
+    }).catch(function (e) { console.warn('duet', e); });
+  };
+  var DP = HB.Duet.prototype;
+  DP.clips = function () { var p = this; return p.st.doc.clips.filter(function (c) { return c.track === p.mine && c.take; }); };
+  DP.keep = function () { var p = this, t = {}; p.clips().forEach(function (c) { t[c.take] = p.st.doc.takes[c.take]; }); HB.safe.put('backup', p.key, { clips: p.clips(), takes: t, sent: p.sent, at: Date.now() }).catch(function (e) { console.warn('duet', e); }); };
+  DP.pick = function (id) { var p = this; p.clips().forEach(function (c) { c.gain = c.take === id ? 1 : 0; }); if (p.st.mode === 'play') p.st.seek(p.st.position()); p.keep(); p.st.changed(false); };
+  DP.list = function () {
+    var p = this, d = p.st.doc;
+    return JSON.stringify(p.clips().map(function (c, i) { var t = d.takes[c.take] || {}, s = HB.Doc.sectionAt(d, c.start); return { id: c.take, n: i + 1, sec: Math.max(0, (t.sec || 0) - (c.offset || 0)), total: t.sec || 0, start: c.start, offset: c.offset || 0, where: s ? s.s.name : '', on: c.gain !== 0, sent: !!p.sent[c.take] }; }).reverse());
+  };
+  DP.blob = function (id) { var t = this.st.takes[id]; return t && t.samples ? A.wavMono(t.samples, t.sr) : null; };
+  DP.markSent = function (id) { this.sent[id] = 1; this.keep(); };
+  DP.remove = function (id) { var p = this, d = p.st.doc; d.clips = d.clips.filter(function (c) { return c.take !== id; }); delete d.takes[id]; IDB.del(id).catch(function () {}); var l = p.clips(); if (l.length && !l.some(function (c) { return c.gain !== 0; })) p.pick(l[l.length - 1].take); p.keep(); p.st.changed(false); };
+  DP.destroy = function () { this.st.destroy(); };
+
+  // pick a .humbeat file on this device -> Promise('' or JSON {title, genre, doc}); its recordings wait in HB.backupTakes
+  HB.pickBackup = function () {
+    return new Promise(function (res, rej) {
+      var i = document.createElement('input'); i.type = 'file'; i.accept = '.humbeat,application/json';
+      i.addEventListener('cancel', function () { res(''); });
+      i.onchange = function () { if (!i.files[0]) { res(''); return; } HB.safe.unpack(i.files[0]).then(function (r) { HB.backupTakes = r.takes; res(JSON.stringify(r.doc)); }).catch(rej); };
+      i.click();
+    });
+  };
+  HB.keepBackupTakes = function () { var t = HB.backupTakes || {}; return Promise.all(Object.keys(t).map(function (id) { return IDB.put(id, t[id]); })).then(function () { return true; }); };
 
   // ------------------------------------------------------------------ previews for genre cards (landing, Styles)
   var PV = { genre: null };

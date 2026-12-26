@@ -1,0 +1,19 @@
+<div class="ui sw">
+  <h2 class="dlg-h">Sing with me</h2>
+  <p class="muted">Send a link. Your friend hears this song in their browser, records their own voice over it and sends you the take. You decide whether it goes in.</p>
+  <section class="sw-takes" anvil:name="takes_box" aria-labelledby="sw-t">
+    <h3 id="sw-t">What friends sent</h3>
+    <anvil-component type="RepeatingPanel" name="takes_panel" prop:item_template="Humbeat.Items.FriendTake" prop:role='["sw-list"]'></anvil-component>
+  </section>
+  <section aria-labelledby="sw-n">
+    <h3 id="sw-n">Invite someone</h3>
+    <div class="sw-new">
+      <label class="ui-field"><span>What should they sing?</span><anvil-component type="DropDown" name="part_drop"></anvil-component></label>
+      <label class="ui-field"><span>A note for them <em>(optional)</em></span><anvil-component type="TextBox" name="note_box" prop:placeholder="Try a high harmony here"></anvil-component></label>
+      <anvil-component type="Button" name="make_button" prop:text="Make a link" prop:role='["btn", "btn-primary", "ic-link"]'></anvil-component>
+    </div>
+    <p class="ui-hint">Anyone with the link hears the song as it is now, your recordings and words included. Close the link whenever you like.</p>
+    <anvil-component type="RepeatingPanel" name="links_panel" prop:item_template="Humbeat.Items.InviteRow" prop:role='["sw-list"]'></anvil-component>
+  </section>
+  <div class="ui-row end"><anvil-component type="Button" name="done_button" prop:text="Close" prop:role='["btn", "btn-ghost"]'></anvil-component></div>
+</div>

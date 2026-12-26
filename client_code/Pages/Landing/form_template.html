@@ -236,8 +236,8 @@ body:has(.lpc-root) .ui-tabbar { background: #1B2440; border-top-color: rgba(174
           <div class="rel" anvil:dom-node="demo_node"></div>
         </div>
         <div class="ui-wrap hb-demo-bar">
-          <anvil-component type="Button" name="demo_button" prop:text="Play the example" prop:role='["btn", "btn-primary", "btn-lg", "ic-play", "demo-play"]'></anvil-component>
-          <anvil-component type="Label" name="demo_label" prop:role='["demo-label"]'></anvil-component>
+          <div class="hb-dp"><anvil-component type="Button" name="demo_button" prop:text="Play the example" prop:role='["btn", "btn-primary", "btn-lg", "ic-play", "demo-play"]'></anvil-component></div>
+          <div class="hb-dp"><anvil-component type="Label" name="demo_label" prop:role='["demo-label"]'></anvil-component></div>
           <div class="hb-demo-styles" role="group" aria-label="Hear the example in another style">
             <button type="button" data-g="storypop" anvil:on-dom:click="self.demo_style" anvil:name="d_storypop">Storyteller Pop</button>
             <button type="button" data-g="metal" anvil:on-dom:click="self.demo_style" anvil:name="d_metal">Heavy Metal</button>

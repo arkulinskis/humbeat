@@ -1340,7 +1340,7 @@ input[type=range] { accent-color: var(--c-brand-fill); }
 .pf-grid { gap: 40px; }
 .pf-more { margin-top: 36px; }
 .lpc-root .nd-flow { padding-block: clamp(36px, 4.6vw, 68px); }
-.hb-demo-bar > anvil-dropzone { flex: 0 1 auto; width: auto; }
+.hb-dp { flex: 0 1 auto; }
 .ui-empty :is(.anvil-label, .anvil-label-text, [class*='anvil-label']) { text-align: center !important; justify-content: center; }
 @media (min-width: 860px) { .lpc-root .hb-hero-top { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); } }
 .st-banner { border: 0; box-shadow: none; background: none; padding: 4px 0; }

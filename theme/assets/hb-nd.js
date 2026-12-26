@@ -67,12 +67,40 @@
     return { tex: t, w: c.width / c.height };
   }
 
+  // without WebGL (and until the first frame): the same song as a flat picture
+  function still(st) {
+    var m = model(st), o = ['<svg class="nd-still" viewBox="0 0 100 ' + (m.lanes * 6 + 2) + '" preserveAspectRatio="none" aria-hidden="true">'];
+    m.secs.forEach(function (S, i) { if (i % 2) o.push('<rect x="' + S.a / m.len * 100 + '" y="0" width="' + (S.b - S.a) / m.len * 100 + '" height="100%" fill="var(--c-surface-2)"/>'); });
+    m.pieces.forEach(function (p) { o.push('<rect x="' + (p.x0 / m.len * 100 + 0.2) + '" y="' + (p.lane * 6 + 1.6) + '" width="' + Math.max(0.3, (p.x1 - p.x0) / m.len * 100 - 0.4) + '" height="4.8" rx=".6" fill="var(--tk-' + p.color % 8 + ')"/>'); });
+    return o.join('') + '</svg>';
+  }
+  // the parts of the song as real buttons: the same jump as a click on the relief, for keyboards and screen readers
+  function sectionBar(el, st, o) {
+    var box = document.createElement('div'), key = '', on = -1; box.className = 'rel-secs'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Jump to a part of the song'); el.after(box);
+    function starts() { var b = 0; return st.doc.sections.map(function (s) { var a = b; b += s.bars * 4; return a; }); }
+    function draw() {
+      var k = st.doc.sections.map(function (s) { return s.name + s.bars; }).join('|'); if (k === key) return; key = k; on = -1;
+      box.textContent = ''; var at = starts();
+      st.doc.sections.forEach(function (s, i) { var b = document.createElement('button'); b.type = 'button'; b.textContent = s.name; b.onclick = function () { if (st.mode === 'rec') return; if (o.onSeek) o.onSeek(at[i]); else st.seek(at[i]); mark(); }; box.appendChild(b); });
+      mark();
+    }
+    function mark() {
+      var p = st.position() + 0.01, at = starts(), n = 0; for (var i = 0; i < at.length; i++) if (at[i] <= p) n = i;
+      if (n === on) return; on = n;
+      for (i = 0; i < box.children.length; i++) { if (i === n) box.children[i].setAttribute('aria-current', 'true'); else box.children[i].removeAttribute('aria-current'); }
+      var c = box.children[n]; if (c && box.scrollWidth > box.clientWidth) box.scrollLeft = c.offsetLeft - box.clientWidth / 2 + c.offsetWidth / 2;
+    }
+    draw(); var t = setInterval(function () { if (box.isConnected) mark(); }, 300);
+    return { draw: draw, dispose: function () { clearInterval(t); box.remove(); } };
+  }
+
   HB.relief = function (el, st, o) {
     o = o || {};
-    if (!root.ND || !el) return { dispose: function () {}, redraw: function () {} };
-    var stage = null, sig = '', timer = 0, X = null, gone = false;
+    if (!el) return { dispose: function () {}, redraw: function () {} };
+    var stage = null, sig = '', timer = 0, X = null, gone = false, bar = sectionBar(el, st, o), calmT = 0;
+    el.innerHTML = still(st);
     var api = {
-      dispose: function () { gone = true; clearTimeout(timer); mo.disconnect(); mq.removeEventListener('change', again); st.views = st.views.filter(function (v) { return v !== view; }); A.ahead(0); if (stage) stage.dispose(); stage = null; X = null; },
+      dispose: function () { gone = true; clearTimeout(timer); clearInterval(calmT); bar.dispose(); mo.disconnect(); mq.removeEventListener('change', again); st.views = st.views.filter(function (v) { return v !== view; }); A.ahead(0); if (stage) stage.dispose(); stage = null; X = null; },
       redraw: function () { if (X) X.build(); }
     };
     function again() { if (X) { A.cushion(1.2); X.build(); } }
@@ -81,10 +109,11 @@
     var view = {
       draw: function () {  // the document may have changed: look again once things are quiet
         clearTimeout(timer);
-        timer = setTimeout(function () { if (gone || !X) return; var s = sign(st); if (s !== sig) again(); else if (stage) stage.redraw(); }, 350);
+        timer = setTimeout(function () { if (gone) return; bar.draw(); if (!X) return; var s = sign(st); if (s !== sig) again(); else if (stage) stage.redraw(); }, 350);
       }
     };
     st.views.push(view);
+    if (!root.ND) return api;
 
     A.ahead(0.35); A.cushion(1.5);
     stage = root.ND.stage(el, { fov: 26, camera: [0, 9, 14], look: [0, 0, 0], build: function (ctx) {
@@ -180,7 +209,7 @@
       X = { build: build };
       // step back when frames are slow: the sound always comes first
       var paint = R.render.bind(R);
-      R.render = function (s, c) { var now = performance.now(); if (ema > 45 && now - lastDraw < 240) return; lastDraw = now; paint(s, c); };
+      R.render = function (s, c) { var now = performance.now(); if (now - lastDraw < (ema > 45 ? 240 : A.playing() ? 0 : 30)) return; lastDraw = now; paint(s, c); };
 
       return {
         frame: function (t, dt) {
@@ -205,6 +234,8 @@
         dispose: function () { X = null; clear(); env.dispose(); }
       };
     } });
+    // reduced motion: no drifting, but the bar still shows where the song is, twice a second
+    calmT = setInterval(function () { if (stage && root.ND.calm() && st.mode !== 'idle') stage.redraw(); }, 500);
     return api;
   };
 
@@ -212,14 +243,17 @@
   HB.reliefDemo = function (el, o) {
     var d = { st: null, rel: null, genre: '' }, player = null;
     d.set = function (genre, play) {
+      if (HB.endPreview) HB.endPreview();
       if (player) { d.rel.dispose(); player.destroy(); }
       d.genre = genre;
       player = new HB.Player(HB.Doc.fromRecipe(genre, { seed: 4, title: 'Example' }), { keys: false, change: function (s) { if (o.change) o.change(s); } });
-      d.st = player.st; d.rel = HB.relief(el, player.st, { dark: o.dark, onSeek: function (b) { player.st.pos = b; if (player.st.mode === 'play') player.st.seek(b); else player.st.play(b); } });
+      d.st = player.st; d.rel = HB.relief(el, player.st, { dark: o.dark, onSeek: function (b) { if (HB.endPreview) HB.endPreview(); player.st.pos = b; if (player.st.mode === 'play') player.st.seek(b); else player.st.play(b); } });
       if (play) player.st.play(0);
     };
-    d.toggle = function () { player.st.toggle(); };
-    d.dispose = function () { if (player) { d.rel.dispose(); player.destroy(); player = null; } };
+    d.toggle = function () { if (HB.endPreview) HB.endPreview(); player.st.toggle(); };
+    d.stop = function () { if (player.st.mode === 'play') player.st.toggle(); };
+    d.dispose = function () { if (player) { d.rel.dispose(); player.destroy(); player = null; } if (HB.demo === d) HB.demo = null; };
+    HB.demo = d;
     d.set(o.genre || 'storypop');
     return d;
   };

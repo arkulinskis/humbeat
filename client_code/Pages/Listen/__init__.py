@@ -27,6 +27,8 @@ class Listen(ListenTemplate):
         super().__init__(**properties)
         self.key = args[0] if args else ""
         self.player = hb.NULL
+        self.rel = hb.NULL
+        self.relief_box.visible = False
         self.counted = False
         self.doc: dict = {}
         self.marks: list = []
@@ -41,6 +43,7 @@ class Listen(ListenTemplate):
         r = anvil.server.call("get_shared", self.key)
         self.player_box.visible = bool(r.get("ok"))
         self.missing.visible = not r.get("ok")
+        self.relief_box.visible = bool(r.get("ok"))
         if not r.get("ok"):
             self.missing_label.text = r.get("error") or ""
             return
@@ -149,10 +152,12 @@ class Listen(ListenTemplate):
             st.mountPrompter(self.dom_nodes["prompter_node"])
             st.mountReadout(self.dom_nodes["time_node"], hb.NULL)
             window.HB_STUDIO = st
+            self.rel = hb.HB.relief(self.dom_nodes["relief_node"], st, hb.js({"onSeek": anvil.js.report_exceptions(self._jump)}))
             self._draw_strip()
 
     def leave(self):
         if self.player is not None:
+            self.rel.dispose()
             self.player.destroy()
             self.player = hb.NULL
             window.HB_STUDIO = None
@@ -166,11 +171,23 @@ class Listen(ListenTemplate):
     def _status(self, text, kind="", *a):
         self.status_label.text = text or ""
 
+    def _jump(self, beat, *a):
+        """A part of the song was clicked (the relief or its buttons): go there, and play if it wasn't playing."""
+        st = self.player.st
+        if st.mode == "play":
+            st.seek(beat)
+        else:
+            st.play(beat)
+            self._listened()
+
     @handle("play_button", "click")
     def play_button_click(self, **event_args):
         if self.player is None:
             return
         self.player.toggle()
+        self._listened()
+
+    def _listened(self):
         for k in KINDS:
             getattr(self, "r_" + k).enabled = True
         if not self.counted:

@@ -28,6 +28,16 @@
       await sleep(2500);
     }
     window.SEED = { home: '#home', studio: location.hash };
+    // an invitation to sing on that song, made the way a person does it
+    $('#rbt-record').click();
+    (await until(() => $$('.anvil-role-rb button').find((b) => /Sing with me/.test(b.textContent)), 'Sing with me')).click();
+    await until(() => $('.sw input'), 'the invitation dialog');
+    type($('.sw input'), 'Try a high harmony here');
+    $$('.sw button').find((b) => /Make a link/.test(b.textContent)).click();
+    const link = await until(() => ($('.anvil-role-sw-link input, input.anvil-role-sw-link') || {}).value, 'the link');
+    window.SEED.duet = '#' + link.split('#')[1];
+    $$('.sw button').find((b) => b.textContent.trim() === 'Close').click();
+    await sleep(800);
     return window.SEED;
   } catch (e) {
     return { error: String(e && e.message || e) };

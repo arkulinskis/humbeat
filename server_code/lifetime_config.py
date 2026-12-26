@@ -10,14 +10,17 @@ Written by tools/lifetime_rollout.py from APP_MAKER/money/lifetime/plan.json; ed
 """
 APP_NAME = "Humbeat"
 FREE = [
-    "The studio with 3 genres and MP3 export",
+    "All 18 styles, every instrument, recording and auto-tune",
+    "All your songs saved, shared and sung with friends",
+    "MP3, WAV, separate tracks and MIDI",
 ]
 PAID = [
-    "All 18 genres",
-    "Stems and WAV export",
-    "Auto-tune",
-    "Melody from lyrics",
+    "24-bit WAV and best-quality MP3 (320 kbps)",
+    "Loudness set for streaming, or loud, without clipping",
+    "Export one part of a song on its own",
+    "50 named versions per song instead of 5",
+    "20 open invitations to sing with you instead of 2",
 ]
-PRICE = 34
+PRICE = 29
 CAPS = {}
 FREE_CAPS = {}

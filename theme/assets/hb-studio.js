@@ -1575,13 +1575,14 @@
   var PV = { genre: null };
   HB.previewGenre = function (genreId, onChange) {
     if (PV.genre === genreId && A.playing()) { A.stop(); PV.genre = null; if (onChange) onChange(null); return false; }
-    A.unlock();
+    A.unlock(); if (HB.demo) HB.demo.stop();
     var doc = HB.Doc.preview(genreId, 'chorus');
-    PV.genre = genreId;
+    PV.genre = genreId; PV.cb = onChange;
     A.play(doc, doc.loop.a, { onEnd: function () { PV.genre = null; if (onChange) onChange(null); } });
     if (onChange) onChange(genreId);
     return true;
   };
   HB.stopPreview = function () { if (PV.genre) { A.stop(); PV.genre = null; } };
+  HB.endPreview = function () { if (PV.genre) { HB.stopPreview(); if (PV.cb) PV.cb(null); } };  // another player on the page starts: the button that ran it says Play again
   HB.previewing = function () { return A.playing() ? PV.genre : null; };
 })(window);

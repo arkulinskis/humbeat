@@ -1350,3 +1350,12 @@ input[type=range] { accent-color: var(--c-brand-fill); }
   .st-relief { margin: 0 -10px 6px; }
 }
 .xp-seg .anvil-role-seg > button { display: inline-flex; align-items: center; gap: 7px; }
+.hb-demo-bar :is(.anvil-role-demo-play, .anvil-role-demo-label) { flex: 0 0 auto; width: auto; margin: 0; max-width: 100%; }
+.lpc-root .nd-flow { padding-block: clamp(32px, 3.8vw, 52px); }
+@media (max-width: 720px) {
+  .st-top { gap: 8px; }
+  .st-readout { width: 88px; }
+  .st-top .st-time { font-size: .85rem; }
+  .st-top .st-meter { width: 88px; }
+  .st-top :is(.anvil-role-st-play, .anvil-role-st-rec) > button { padding-inline: 14px; }
+}

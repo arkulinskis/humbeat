@@ -82,6 +82,9 @@ class Listen(ListenTemplate):
             did.append("wrote %s" % state.plural(m["words"], "word"))
         did.append("arranged %s" % state.plural(m.get("tracks") or 0, "track"))
         text = who + " " + (", ".join(did[:-1]) + " and " + did[-1] if len(did) > 1 else did[0]) + "."
+        if m.get("friends"):
+            names = m["friends"]
+            text += " %s sang on it too." % (" and ".join([", ".join(names[:-1]), names[-1]]) if len(names) > 1 else names[0])
         if m.get("started"):
             text += " Started %s" % m["started"]
             text += (", last changed %s." % m["updated"]) if m.get("updated") and m.get("updated") != m.get("started") else "."

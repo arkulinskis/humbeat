@@ -713,7 +713,7 @@ native_deps:
     <script src="_/theme/hb-audio.js?v=66df38e566"></script>
     <script src="_/theme/hb-voice.js?v=0652c1fca4"></script>
     <script src="_/theme/hb-safe.js?v=9cb8750f05"></script>
-    <script src="_/theme/hb-studio.js?v=d0c350e6ba"></script>
+    <script src="_/theme/hb-studio.js?v=41c18b1ac5"></script>
     <script src="_/theme/hb-art.js?v=ad63b9c4ef"></script>
     <script defer src="_/theme/hb-nd.js?v=59fac994b4"></script>
 package_name: Humbeat

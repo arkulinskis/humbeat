@@ -340,9 +340,13 @@ def made_by(r, takes=None):
     clips = [c for c in doc.get("clips") or [] if isinstance(c, dict)]
     used = set(c.get("take") for c in clips if c.get("take"))
     doc_takes: dict = doc["takes"] if isinstance(doc.get("takes"), dict) else {}
-    sung = 0.0
+    sung, own, friends = 0.0, 0, []
     for tid in used:
         t = doc_takes.get(tid) or {}
+        if isinstance(t, dict) and t.get("by"):  # sung by a friend through an invitation (Duets.py): their credit, not the owner's
+            friends.append(str(t["by"])[:60])
+            continue
+        own += 1
         try:
             sung += float(t.get("sec") or (takes or {}).get(tid, {}).get("sec") or 0)
         except (TypeError, ValueError, AttributeError):
@@ -351,7 +355,7 @@ def made_by(r, takes=None):
     words = sum(len(str(v or "").split()) for v in lyrics.values())
     pats: dict = doc["patterns"] if isinstance(doc.get("patterns"), dict) else {}
     hummed = sum(1 for c in clips if c.get("pat") and str((pats.get(c.get("pat")) or {}).get("name") or "") in ("Hummed melody", "Beatbox"))
-    return {"takes": len(used), "sung": int(round(sung)), "words": words, "tracks": len(doc.get("tracks") or []),
+    return {"takes": own, "friends": sorted(set(friends)), "sung": int(round(sung)), "words": words, "tracks": len(doc.get("tracks") or []),
             "hummed": hummed, "started": _date(r["created"]), "updated": _date(r["updated"]), "by": C.name_of(r["owner"])}
 
 

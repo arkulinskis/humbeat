@@ -175,7 +175,9 @@
     };
     Promise.resolve(st.hooks.save(JSON.stringify(st.doc), st.rev)).then(back, function (e) { console.warn('save failed', e); back(''); });
   };
-  S.saveState = function (state, text) { this.savedState = state; if (this.hooks.saved) this.hooks.saved(state, text || ''); };
+  S.saveState = function (state, text) {
+    if ((state === 'browser' || state === 'saved') && this.notices[0] && this.notices[0].kind === 'full') this.closeNotice();  // there is room again
+    this.savedState = state; if (this.hooks.saved) this.hooks.saved(state, text || ''); };
   S.saveGuest = function (force) {
     var st = this, X = HB.safe, now = Date.now(), prev = null;
     if (!st._verAt || now - st._verAt > 600000) { try { prev = root.localStorage.getItem('humbeat.guest.song'); } catch (e) { prev = null; } }

@@ -737,7 +737,7 @@
 
   // ------------------------------------------------------------------ the song document
   HB.SECTION_KINDS = [['intro', 'Intro'], ['verse', 'Verse'], ['pre', 'Pre-chorus'], ['chorus', 'Chorus'], ['bridge', 'Bridge'],
-    ['drop', 'Drop'], ['solo', 'Solo'], ['outro', 'Outro']];
+    ['break', 'Break'], ['drop', 'Drop'], ['solo', 'Solo'], ['outro', 'Outro']];
   HB.SECTION_NAMES = {}; HB.SECTION_KINDS.forEach(function (k) { HB.SECTION_NAMES[k[0]] = k[1]; });
   HB.TRANSITIONS = [
     ['none', 'Straight cut', 'The next section just starts.'],
@@ -761,7 +761,7 @@
   }
   HB.blankFx = blankFx;
 
-  HB.VOICE_DEFAULT = { preset: 'natural', tune: 0, speed: 0.5, pitch: 0, character: 0, harmony: 'none', double: 0, robot: 0 };
+  HB.VOICE_DEFAULT = { preset: 'natural', tune: 0, speed: 0.5, pitch: 0, character: 0, harmony: 'none', double: 0, robot: 0, clean: 0, even: 0 };
 
   function sectionsFor(recipe) {
     return recipe.form.map(function (f, i) {
@@ -778,7 +778,7 @@
     var patByKind = {}, start = 0, lastChorusIdx = -1;
     doc.sections.forEach(function (s, i) { if (s.kind === 'chorus') lastChorusIdx = i; });
     doc.sections.forEach(function (s, si) {
-      var lv = (recipe.levels[s.kind] || {})[role === 'melody' ? 'hook' : role];
+      var lv = (recipe.levels[s.kind] || (s.kind === 'break' ? { chords: 1, pad: 1 } : {}))[role === 'melody' ? 'hook' : role];
       if (si === lastChorusIdx && recipe.lastChorus && (role === 'drums')) lv = recipe.lastChorus;
       if (si === lastChorusIdx && recipe.lastChorus && !lv && role !== 'voice') lv = 1;
       if (lv) {

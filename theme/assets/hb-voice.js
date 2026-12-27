@@ -39,7 +39,8 @@
   V.preset = function (id) { return PBY[id] || PBY.natural; };
   V.applyPreset = function (track, id) {
     var p = V.preset(id), base = V.preset('natural');
-    track.voice = Object.assign({}, HB.VOICE_DEFAULT, base.v, p.v, { preset: p.id });
+    var was = track.voice || {};  // the clean-up belongs to the recording, not to the sound picked for it
+    track.voice = Object.assign({}, HB.VOICE_DEFAULT, base.v, p.v, { preset: p.id, clean: was.clean || 0, even: was.even || 0 });
     track.fx = Object.assign({}, base.fx, p.fx);
     return track;
   };
@@ -104,7 +105,8 @@
   // ratioAt(t seconds) -> pitch factor; stretch = output length / input length; voicedOnly mutes noise (harmonies)
   V.psola = function (x, sr, an, ratioAt, stretch, voicedOnly, f0Scale) {
     stretch = stretch || 1; f0Scale = f0Scale || 1;
-    var N = x.length, Nout = Math.floor(N * stretch), out = new Float32Array(Nout), wsum = new Float32Array(Nout);
+    var warp = typeof stretch === 'object' ? stretch : null;   // {n: output samples, at(output second) -> input second}
+    var N = x.length, Nout = warp ? warp.n : Math.floor(N * stretch), out = new Float32Array(Nout), wsum = new Float32Array(Nout);
     var marks = [], t = 0, unv = Math.round(sr * 0.008);
     while (t < N) {
       var f = f0At(an, t / sr * f0Scale) * f0Scale, P = f > 0 ? sr / f : unv;  // f0Scale: x is a sped-up copy
@@ -113,7 +115,7 @@
     }
     var mi = 0, M = marks.length / 3, ts = 0;
     while (ts < Nout) {
-      var ta = ts / stretch;
+      var ta = warp ? warp.at(ts / sr) * sr : ts / stretch;
       while (mi + 1 < M && marks[(mi + 1) * 3] <= ta) mi++;
       var k = (mi + 1 < M && marks[(mi + 1) * 3] - ta < ta - marks[mi * 3]) ? mi + 1 : mi;
       var pos = marks[k * 3], Ta = marks[k * 3 + 1], voiced = marks[k * 3 + 2];
@@ -224,6 +226,8 @@
       if (len >= 0.07 && cur.p.length) {
         var ps = cur.p.slice().sort(function (a, b) { return a - b; });
         cur.end = endFrame; cur.pitch = ps[Math.floor(ps.length / 2)];
+        cur.spread = ps[Math.floor(ps.length * 0.85)] - ps[Math.floor(ps.length * 0.15)];
+        cur.c.sort(function (a, b) { return a - b; }); cur.conf = cur.c[Math.floor(cur.c.length / 2)];
         cur.loud = cur.e / Math.max(1, endFrame - cur.f0);
         notes.push(cur);
       }
@@ -242,8 +246,8 @@
         var reattack = r > 1.7 * (an.rms[i - 3] || 0) && (an.rms[i - 3] || 0) < 0.55 * peak && i - cur.f0 > 6;
         if (off >= 5 || reattack) { close(i - (off >= 5 ? 4 : 0)); off = 0; }
       }
-      if (!cur) { cur = { f0: i, p: [], e: 0 }; peak = r; }
-      cur.p.push(m); cur.e += r;
+      if (!cur) { cur = { f0: i, p: [], c: [], e: 0 }; peak = r; }
+      cur.p.push(m); cur.c.push(an.conf[i]); cur.e += r;
     }
     close(n);
     // into beats on the grid
@@ -255,7 +259,7 @@
       if (b0 < 0) return;
       var p = Math.round(nt.pitch);
       weights[((p % 12) + 12) % 12] = (weights[((p % 12) + 12) % 12] || 0) + (b1 - b0);
-      out.push({ t: b0, d: b1 - b0, p: p, raw: nt.pitch, v: 0.8 });
+      out.push({ t: b0, d: b1 - b0, p: p, raw: nt.pitch, v: 0.8, conf: nt.conf, spread: nt.spread, sec: t1 - t0, a: t0 + start, b: t1 + start });
     });
     // no overlaps: a note ends where the next starts
     out.sort(function (a, b) { return a.t - b.t; });
@@ -264,17 +268,18 @@
     var guess = T.detectKey(weights);
     if (opts.snap) {
       var key = opts.key !== undefined ? opts.key : guess.key, scale = opts.scale || guess.scale;
-      out.forEach(function (nt) { nt.p = T.snap(nt.raw, key, scale); });
+      out.forEach(function (nt) { var near = Math.round(nt.raw); nt.p = T.snap(nt.raw, key, scale); nt.moved = nt.p !== near && Math.abs(nt.raw - nt.p) > 0.6; });
     }
+    var shift = 0;
     if (opts.range && out.length) {  // fold into the instrument's range by whole octaves
       var ps3 = out.map(function (nt) { return nt.p; }).sort(function (a, b) { return a - b; });
       var mid = ps3[Math.floor(ps3.length / 2)], want = (opts.range[0] + opts.range[1]) / 2;
       var sh = Math.round((want - mid) / 12) * 12;
-      out.forEach(function (nt) { nt.p += sh; });
+      out.forEach(function (nt) { nt.p += sh; }); shift = sh;
     }
-    out.forEach(function (nt) { delete nt.raw; });
+    if (!opts.detail) out.forEach(function (nt) { ['raw', 'conf', 'spread', 'sec', 'a', 'b', 'moved'].forEach(function (k) { delete nt[k]; }); });
     var lenBeats = out.length ? out[out.length - 1].t + out[out.length - 1].d : 0;
-    return { notes: out, key: guess.key, scale: guess.scale, keyName: T.pcName(guess.key) + ' ' + guess.scale, beats: lenBeats, analysis: { voicedFrames: an.f0.filter(function (x) { return x > 0; }).length, frames: n } };
+    return { notes: out, shift: shift, an: opts.detail ? an : null, key: guess.key, scale: guess.scale, keyName: T.pcName(guess.key) + ' ' + guess.scale, beats: lenBeats, analysis: { voicedFrames: an.f0.filter(function (x) { return x > 0; }).length, frames: n } };
   };
 
   // ------------------------------------------------------------------ beatbox -> drums
@@ -319,6 +324,7 @@
   V.openMic = function () {
     if (MIC.stream) return Promise.resolve(MIC.stream);
     if (!root.navigator || !root.navigator.mediaDevices) return Promise.reject(new Error('This browser has no microphone access.'));
+    session('play-and-record');
     return root.navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } })
       .then(function (s) {
         MIC.stream = s;
@@ -341,7 +347,10 @@
         return s;
       });
   };
+  // iPhone and iPad: 'playback' (louder, ignores the mute switch) shuts the microphone off, so switch while it is open
+  function session(type) { try { if (root.navigator.audioSession) root.navigator.audioSession.type = type; } catch (e) { /* only a hint */ } }
   V.closeMic = function () {
+    session('playback');
     if (MIC.stream) MIC.stream.getTracks().forEach(function (t) { t.stop(); });
     try { if (MIC.proc) MIC.proc.disconnect(); if (MIC.src) MIC.src.disconnect(); } catch (e) {}
     MIC.stream = MIC.src = MIC.proc = null; MIC.recording = false;

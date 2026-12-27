@@ -32,9 +32,16 @@ def count_of(r):
 
 def _bump(r, n):
     try:
-        r["reacts"] = max(0, count_of(r) + n)
+        _add(r.get_id(), n)
     except Exception as e:  # no reacts column yet; a real failure must still be traceable
         print("Reactions._bump failed: %r" % (e,))
+
+
+@tables.in_transaction
+def _add(row_id, n):
+    r = C.row_by_id(app_tables.songs, row_id)
+    if r is not None:
+        r["reacts"] = max(0, count_of(r) + n)
 
 
 def _who():
@@ -137,7 +144,7 @@ def react(key, t, kind):
         return C.fail("That's a lot of reactions to one song. Thanks: give it a rest for a while.")
     app_tables.reactions.add_row(song=r, t=round(t, 1), kind=kind, who=_who(), created=C.now(), is_demo=False)
     _bump(r, 1)
-    return C.ok(total=count_of(r))
+    return C.ok(total=count_of(C.row_by_id(app_tables.songs, r.get_id()) or r))
 
 
 @anvil.server.callable(require_user=True)

@@ -223,7 +223,7 @@
       if (o.add) { sections.push(o.add); pos += o.add.bars * 4; open = {}; return; }
       var x = secs[o.id]; if (!x) return;
       var s = o.copy ? Object.assign({}, x.s, { id: o.newId || HB.uid('s'), name: o.name || x.s.name }) : x.s, now = {};
-      if (o.copy && doc.lyrics && doc.lyrics[x.s.id]) doc.lyrics[s.id] = doc.lyrics[x.s.id];
+      if (o.copy && doc.lyrics && doc.lyrics[x.s.id]) { doc.lyrics[s.id] = doc.lyrics[x.s.id]; if (doc.words_by && doc.words_by[x.s.id]) doc.words_by[s.id] = doc.words_by[x.s.id]; }
       x.parts.forEach(function (p) {
         var prev = open[p.ci], at = pos + p.rel;
         if (prev && prev.i === p.i - 1 && Math.abs(prev.c.start + prev.c.len - at) < 1e-6) { prev.c.len = r3(prev.c.len + p.len); now[p.ci] = { i: p.i, c: prev.c }; return; }  // still in one piece

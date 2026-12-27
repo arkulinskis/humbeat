@@ -14,7 +14,8 @@ import anvil.tables as tables
 from anvil.tables import app_tables
 
 from . import common as C
-from . import DemoData, Duets, Reactions, Takes, Versions
+from . import DemoData, Duets, Proofs, Reactions, Takes, Versions
+from .starter_words import own_words
 
 GENRES = {"hopecore", "mumble", "metal", "pop80", "teenpop", "storypop", "lofi", "house", "synthwave", "reggaeton",
           "poppunk", "drill", "afrobeats", "ballad", "futurebass", "hyperpop", "disco", "boombap"}
@@ -132,7 +133,7 @@ def _summary(r, me):
            "key_name": r["key_name"] or "", "bars": r["bars"] or 0, "seconds": r["seconds"] or 0, "tracks": r["tracks"] or 0,
            "cover_seed": r["cover_seed"] or 1, "shared": bool(r["shared"]), "featured": bool(r["featured"]), "plays": r["plays"] or 0,
            "updated": C.iso(r["updated"]), "created": C.iso(r["created"]), "demo": bool(r["is_demo"]), "mine": mine,
-           "by": C.name_of(r["owner"])}
+           "by": C.name_of(r["owner"]) if mine else C.public_name(r["owner"])}
     if mine:
         out["share_key"] = r["share_key"] if r["shared"] else None
         n = _finish_of(r)
@@ -217,15 +218,18 @@ def save_song(song_id, doc, base=None):
         Versions.before_save(r, r["doc"])
     except Exception as e:  # an automatic version is a bonus: the save itself must go on, but say what broke
         print("Versions.before_save failed: %r" % (e,))
-    if not _store(r, clean, base):
+    if not _store(song_id, clean, base):
         return dict(C.fail("This song was changed in another tab or on another device."), conflict=True)
-    _set_finish(r, clean)
     return C.ok(updated=C.iso(r["updated"]), finish=_finish_of(r), rev=clean["rev"])
 
 
 @tables.in_transaction
-def _store(r, clean, base):
-    """Check the revision and write in one step, so two saves at the same moment can't both win."""
+def _store(song_id, clean, base):
+    """Check the revision and write in one step, so two saves at the same moment can't both win. The row is read again
+    inside the transaction: one fetched before it may already be out of date."""
+    r = C.row_by_id(app_tables.songs, song_id)
+    if r is None:
+        return False
     now = rev_of(r["doc"])
     try:
         if base is not None and int(base) != now:
@@ -233,8 +237,11 @@ def _store(r, clean, base):
     except (TypeError, ValueError):
         return False
     clean["rev"] = now + 1
+    if (r["doc"] or {}).get("from_song"):  # where a copied song came from can't be edited away
+        clean["from_song"] = r["doc"]["from_song"]
     genre = clean.get("genre") if clean.get("genre") in GENRES else r["genre"]
     r.update(doc=clean, title=clean["title"], genre=genre, updated=C.now(), **_stats(clean))
+    _set_finish(r, clean)
     return True
 
 
@@ -247,10 +254,15 @@ def rename_song(song_id, title):
     title = C.text(title, 80)
     if len(title) < 1:
         return C.fail("Give the song a name.")
-    doc = dict(r["doc"] or {})
-    doc["title"] = title
-    r.update(title=title, doc=doc, updated=C.now())
-    return C.ok(song=_summary(r, me))
+    _rename(song_id, title)
+    return C.ok(song=_summary(_row(song_id), me))
+
+
+@tables.in_transaction
+def _rename(song_id, title):
+    r = C.row_by_id(app_tables.songs, song_id)
+    if r is not None:
+        r.update(title=title, doc=dict(r["doc"] or {}, title=title), updated=C.now())
 
 
 @anvil.server.callable(require_user=True)
@@ -261,6 +273,7 @@ def delete_song(song_id):
         return C.ok()
     if r["owner"] != me and not C.is_admin(me):
         return C.fail("You can only delete your own songs.")
+    Proofs.delete_for(r)
     Duets.delete_for(r)
     Versions.delete_for(r)
     Takes.delete_for(r)
@@ -287,10 +300,14 @@ def duplicate_song(song_id, doc=None):
         return C.fail(err or "The song arrived damaged.")
     mine = r["owner"] == me
     clean["rev"] = 1
+    if not mine:
+        clean["from_song"] = {"title": r["title"] or "Untitled song", "by": C.public_name(r["owner"])}
+    elif (r["doc"] or {}).get("from_song"):
+        clean["from_song"] = r["doc"]["from_song"]
     clean["title"] = C.text(("Copy of " if mine else "") + clean["title"], 80)
     n = app_tables.songs.add_row(owner=me, title=clean["title"], genre=r["genre"], doc=clean, cover_seed=secrets.randbelow(99999) + 1,
                                  shared=False, featured=False, plays=0, created=C.now(), updated=C.now(), is_demo=False, **_stats(clean))
-    keys = Takes.copy_takes(r, n, me)
+    keys = Takes.copy_takes(r, n)
     if keys:
         clean["takes"] = {k: dict(v, key=keys.get(k, v.get("key"))) for k, v in (clean.get("takes") or {}).items() if isinstance(v, dict)}
         n["doc"] = clean
@@ -351,12 +368,11 @@ def made_by(r, takes=None):
             sung += float(t.get("sec") or (takes or {}).get(tid, {}).get("sec") or 0)
         except (TypeError, ValueError, AttributeError):
             pass
-    lyrics: dict = doc["lyrics"] if isinstance(doc.get("lyrics"), dict) else {}
-    words = sum(len(str(v or "").split()) for v in lyrics.values())
+    words = own_words(doc)
     pats: dict = doc["patterns"] if isinstance(doc.get("patterns"), dict) else {}
-    hummed = sum(1 for c in clips if c.get("pat") and str((pats.get(c.get("pat")) or {}).get("name") or "") in ("Hummed melody", "Beatbox"))
+    hummed = sum(1 for c in clips if c.get("pat") and str((pats.get(c.get("pat")) or {}).get("name") or "") in ("Hummed melody", "Beatbox", "Tapped beat"))
     return {"takes": own, "friends": sorted(set(friends)), "sung": int(round(sung)), "words": words, "tracks": len(doc.get("tracks") or []),
-            "hummed": hummed, "started": _date(r["created"]), "updated": _date(r["updated"]), "by": C.name_of(r["owner"])}
+            "hummed": hummed, "started": _date(r["created"]), "updated": _date(r["updated"]), "by": C.public_name(r["owner"], "The maker")}
 
 
 @anvil.server.callable
@@ -365,5 +381,13 @@ def record_play(key):
     r = app_tables.songs.get(share_key=key) if KEY_RE.match(key) else None
     if r is None or not r["shared"] or C.rate_limited("play_" + key, 3, 600):
         return C.ok()
+    return C.ok(plays=_count_play(r.get_id()))
+
+
+@tables.in_transaction
+def _count_play(row_id):
+    r = C.row_by_id(app_tables.songs, row_id)
+    if r is None:
+        return 0
     r["plays"] = (r["plays"] or 0) + 1
-    return C.ok(plays=r["plays"])
+    return r["plays"]

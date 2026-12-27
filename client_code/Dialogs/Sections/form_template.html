@@ -1,13 +1,33 @@
-<div class="ui secd">
-  <h2 class="dlg-h">Song structure</h2>
-  <p class="muted">The parts of your song in order. A section's length and the transition into the next one shape how the song moves.</p>
-  <div class="sr-head" aria-hidden="true"><span>Name</span><span>Kind</span><span>Length</span><span>Into the next</span><span></span></div>
-  <anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="Humbeat.Items.SectionRow" prop:role='["sr-list"]'></anvil-component>
-  <div class="ui-row secd-add">
-    <anvil-component type="DropDown" name="kind_drop"></anvil-component>
-    <anvil-component type="Button" name="add_button" prop:text="Add at the end" prop:role='["btn", "ic-plus"]'></anvil-component>
-    <span class="ui-spacer"></span>
-    <anvil-component type="Label" name="len_label" prop:role='["fine-print"]'></anvil-component>
-    <anvil-component type="Button" name="done_button" prop:text="Done" prop:role='["btn", "btn-primary"]'></anvil-component>
+<div class="ui sb">
+  <h2 class="dlg-h">Build the song</h2>
+  <p class="muted sb-lead">Drag a block to move it. Its parts, your recordings and the words go with it.</p>
+  <div class="sb-row" anvil:dom-node="blocks" role="group" aria-label="The song's sections, in order. Arrow keys walk along them, Alt with an arrow moves one, D copies it, Delete removes it."></div>
+  <div class="sb-add">
+    <span class="sb-add-t" id="sb-add">Add</span>
+    <anvil-component type="Button" name="verse_button" prop:text="Verse" prop:role='["btn", "btn-sm", "ic-plus"]'></anvil-component>
+    <anvil-component type="Button" name="chorus_button" prop:text="Chorus" prop:role='["btn", "btn-sm", "ic-plus"]'></anvil-component>
+    <anvil-component type="Button" name="break_button" prop:text="Break" prop:role='["btn", "btn-sm", "ic-plus"]'></anvil-component>
+    <div class="sb-other"><anvil-component type="DropDown" name="kind_drop"></anvil-component></div>
+    <anvil-component type="Button" name="undo_button" prop:text="Undo" prop:role='["btn", "btn-sm", "btn-ghost", "ic-undo"]'></anvil-component>
+    <anvil-component type="Label" name="len_label" prop:role='["sb-len"]'></anvil-component>
   </div>
+  <section class="sb-edit" anvil:name="edit_box" aria-label="The picked section">
+    <div class="sb-acts">
+      <anvil-component type="Button" name="play_button" prop:text="Play from here" prop:role='["btn", "btn-sm", "ic-play"]'></anvil-component>
+      <anvil-component type="Button" name="left_button" prop:text="Earlier" prop:role='["btn", "btn-sm", "ic-back"]'></anvil-component>
+      <anvil-component type="Button" name="right_button" prop:text="Later" prop:role='["btn", "btn-sm", "ic-arrow"]'></anvil-component>
+      <anvil-component type="Button" name="copy_button" prop:text="Duplicate" prop:role='["btn", "btn-sm", "ic-dup"]'></anvil-component>
+      <anvil-component type="Button" name="remove_button" prop:text="Remove" prop:role='["btn", "btn-sm", "btn-danger", "ic-trash"]'></anvil-component>
+    </div>
+    <div class="sb-fields">
+      <label class="ui-field"><span>Name</span><anvil-component type="TextBox" name="name_box"></anvil-component></label>
+      <label class="ui-field"><span>Kind</span><anvil-component type="DropDown" name="edit_kind"></anvil-component></label>
+      <div class="ui-field"><span>Length</span><div class="sr-bars">
+        <anvil-component type="Button" name="less_button" prop:text="Fewer bars" prop:role='["btn", "btn-icon", "btn-sm", "ic-zoomout"]'></anvil-component>
+        <anvil-component type="Label" name="bars_label" prop:role='["sr-bars-n"]'></anvil-component>
+        <anvil-component type="Button" name="more_button" prop:text="More bars" prop:role='["btn", "btn-icon", "btn-sm", "ic-plus"]'></anvil-component></div></div>
+      <label class="ui-field"><span>Into the next one</span><anvil-component type="DropDown" name="trans_drop"></anvil-component></label>
+    </div>
+  </section>
+  <div class="ui-row end"><anvil-component type="Button" name="done_button" prop:text="Done" prop:role='["btn", "btn-primary"]'></anvil-component></div>
 </div>

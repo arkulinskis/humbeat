@@ -986,7 +986,8 @@
     return A.render(d, { takeBuffer: st.takeBuffer.bind(st), from: from, to: to, progress: function (x) { st.setStatus('Mixing ' + (sec ? sec.name : 'your song') + '... ' + Math.round(x * 100) + '%'); } }).then(function (buf) {
       secs = buf.duration; return st.makeFile([buf.getChannelData(0).slice(), buf.getChannelData(1).slice()], buf.sampleRate, o);
     }).then(function (r) {
-      if (!o.noDownload) { download(r.blob, safeName(d.title + (sec ? ' ' + sec.name : '')) + (mp3 ? '.mp3' : '.wav')); if (st.editable) st.markDone('out'); }
+      var name = safeName(d.title + (sec ? ' ' + sec.name : '')) + (mp3 ? '.mp3' : '.wav'); if (!sec) st.keepPrint(r.blob, name);
+      if (!o.noDownload) { download(r.blob, name); if (st.editable) st.markDone('out'); }
       st.setStatus(st.fileLine(r, mp3, secs), 'ok');
       return fin(Object.assign({ seconds: secs }, r));
     }).catch(function (e) { st.setStatus('The export did not work: ' + e.message, 'error'); return fin(false); });
@@ -1002,6 +1003,8 @@
       st.doc.takes[t.id] = { sec: t.sec, key: t.key, by: t.by };
       var start = clamp(t.start, 0, st.len() - 1), c = { id: HB.uid('c'), track: tr.id, start: start, len: clamp(Math.ceil(dur * st.doc.bpm / 60 / 4) * 4, 1, st.len() - start), take: t.id, offset: t.offset };
       st.doc.clips.push(c); st.sel.clip = c.id;
+      var sec = t.words && st.doc.sections.filter(function (s) { return s.id === t.section; })[0];   // a friend wrote the words of an open part: they stay theirs
+      if (sec) { var was = String(st.doc.lyrics[sec.id] || '').trim(); if (was.indexOf(t.words) < 0) { st.doc.lyrics[sec.id] = (was ? was + '\n\n' : '') + t.words; if (!was) { st.doc.words_by = Object.assign({}, st.doc.words_by); st.doc.words_by[sec.id] = t.by; } } }
     });
     st.loadTakes();
     return true;

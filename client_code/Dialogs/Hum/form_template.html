@@ -25,7 +25,8 @@
   </div>
   <div anvil:name="step_done">
     <anvil-component type="Label" name="result_label" prop:role='["hum-lead"]'></anvil-component>
-    <canvas class="hum-cv" anvil:dom-node="cv" role="img" aria-label="What Humbeat heard, as notes on a grid"></canvas>
+    <anvil-component type="Humbeat.Components.HumRescue" name="rescue"></anvil-component>
+    <canvas class="hum-cv" anvil:name="cv_box" anvil:dom-node="cv" role="img" aria-label="What Humbeat heard, as drum hits on a grid"></canvas>
     <div class="hum-opts">
       <label class="ui-field"><span anvil:dom-node="inst_cap">Play it on</span><anvil-component type="DropDown" name="inst_drop"></anvil-component></label>
       <label class="ui-field"><span>Snap timing to</span><anvil-component type="DropDown" name="grid_drop"></anvil-component></label>

@@ -9,6 +9,7 @@ They have no recorded vocals (we don't ship anyone's voice); their words are in 
 """
 import datetime as dt
 
+import anvil.tables as tables
 from anvil.tables import app_tables
 
 from . import common as C
@@ -40,13 +41,26 @@ DEMO_TABLES = ["reactions", "takes", "songs"]  # children before parents
 
 
 def state():
-    return C.get_setting("demo", "never")  # "never" | "loaded" | "removed"
+    return C.get_setting("demo", "never")  # "never" | "loading" | "loaded" | "removed"
 
 
 def ensure_loaded():
     """Call from the app's main public callables: loads the demo once, unless an admin removed it."""
-    if state() == "never":
-        load()
+    if state() == "never" and _first():
+        try:
+            load()
+        except Exception:
+            C.set_setting("demo", "never")  # try again with the next visitor
+            raise
+
+
+@tables.in_transaction
+def _first():
+    """Two first visitors at the same moment: only one of them loads the demo."""
+    if state() != "never":
+        return False
+    C.set_setting("demo", "loading")
+    return True
 
 
 def load():

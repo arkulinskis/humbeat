@@ -323,12 +323,62 @@
     var st = this, mp3 = a.format === 'mp3'; quiet();
     return cutOf(st, a).then(function (r) {
       return st.makeFile([r.ch[0].slice(), r.ch[1].slice()], r.sr, a).then(function (f) {
-        if (!a.noDownload) { U.download(f.blob, U.safeName(st.doc.title) + '-' + a.sec + 's' + (mp3 ? '.mp3' : '.wav')); if (st.editable) st.markDone('out'); }
+        var name = U.safeName(st.doc.title) + '-' + a.sec + 's' + (mp3 ? '.mp3' : '.wav'); st.keepPrint(f.blob, name); if (!a.noDownload) { U.download(f.blob, name); if (st.editable) st.markDone('out'); }
         st.setStatus(st.fileLine(f, mp3, Number(a.sec)) + (mp3 ? ' An MP3 always carries a few hundredths of a second of silence; the WAV is exact.' : ' Exactly ' + a.sec + ' seconds.'), 'ok');
         return a.noDownload ? { file: f, cut: r } : JSON.stringify({ ok: true });
       });
     }).catch(function (e) { st.setStatus('The cut could not be made: ' + e.message, 'error'); return JSON.stringify({ ok: false, error: e.message }); });
   };
+
+  // ------------------------------------------------------------------ Sing with me: a harmony line to follow
+  // a: {section or '', kind: third | sixth | fifth | below}: worked out from what you sang there, else from the song's tune
+  CMD.guide = function (a) {
+    var st = this, d = st.doc, from = a.section ? st.sectionStart(a.section) : 0, sec = d.sections.filter(function (s) { return s.id === a.section; })[0], to = sec ? from + sec.bars * 4 : st.len(), spb = 60 / d.bpm, notes = [], name = '';
+    d.clips.forEach(function (c) {
+      var t = st.takes[c.take]; if (!t || !t.samples || c.gain === 0 || c.start >= to || c.start + c.len <= from) return;
+      V.humToNotes(t.samples, t.sr, { bpm: d.bpm, start: c.offset || 0, grid: 0.25, snap: true, key: d.key, scale: d.scale }).notes.forEach(function (n) { var b = c.start + n.t; if (n.t < c.len && b >= from && b < to) notes.push({ t: b, d: Math.min(n.d, to - b), p: n.p }); });
+    });
+    if (notes.length > 3) name = 'what you sang';
+    else {
+      notes = []; var tr = null; ['melody', 'guide', 'lead', 'hook'].forEach(function (r) { if (!tr) tr = d.tracks.filter(function (t) { return t.role === r && t.kind === 'notes' && A.trackEvents(d, t).some(function (e) { return e.beat >= from && e.beat < to; }); })[0] || null; });
+      if (!tr) return { ok: false, error: 'There is no tune in that part to make a harmony to. Record or hum one first.' };
+      A.trackEvents(d, tr).forEach(function (e) { if (e.beat >= from && e.beat < to) notes.push({ t: e.beat, d: Math.min(e.dur, to - e.beat), p: e.midi }); }); name = 'the ' + tr.name + ' part';
+    }
+    notes.sort(function (x, y) { return x.t - y.t || y.p - x.p; }); notes = notes.filter(function (n, i) { return !i || n.t > notes[i - 1].t + 0.01; }).slice(0, 400);
+    var line = D.harmonyLine(notes, a.kind, d.key, d.scale), ps = line.map(function (n) { return n.p; }).sort(function (x, y) { return x - y; }), sh = Math.round((62 - ps[Math.floor(ps.length / 2)]) / 12) * 12;
+    return { ok: true, name: name, notes: line.map(function (n, i) { var nx = line[i + 1]; return { t: Math.round(n.t * 1000) / 1000, d: Math.round(Math.max(0.1, Math.min(n.d, nx ? nx.t - n.t : 64)) * 1000) / 1000, p: clampP(n.p + sh) }; }) };
+  };
+  function clampP(p) { while (p > 84) p -= 12; while (p < 40) p += 12; return p; }
+  // the friend's page: the line scrolls by and a soft flute plays it, until it is switched off
+  S.followLine = function (canvas, notes) {
+    var st = this, t = { id: 'tguide', kind: 'notes', role: 'guide', color: 5, inst: 'flute', name: 'The line to sing', vol: 0.55, pan: 0, mute: false, solo: false, oct: 0, fx: HB.blankFx('melody') };
+    st.doc.tracks.push(t); st.doc.patterns.pguide = { kind: 'notes', len: st.len(), notes: notes.map(function (n) { return { t: n.t, d: n.d, p: n.p, v: 0.8 }; }), name: 'The line to sing' }; st.doc.clips.push({ id: 'cguide', track: 'tguide', start: 0, len: st.len(), pat: 'pguide' });
+    var ps = notes.map(function (n) { return n.p; }), lo = Math.min.apply(null, ps) - 2, hi = Math.max.apply(null, ps) + 2, W = 10, last = -1;
+    var v = { draw: function () { last = -1; v.tick(); }, tick: function () {
+      var b = st.position(); if (Math.abs(b - last) < 0.02) return; last = b; var w = canvas.clientWidth || 320, h = canvas.clientHeight || 130, c = dpr(canvas, w, h), a = b - 2, x = function (t) { return (t - a) / W * w; }, rh = h / (hi - lo);
+      c.fillStyle = css('--c-surface', '#fff'); c.fillRect(0, 0, w, h); c.strokeStyle = css('--c-line', '#ccc');
+      for (var q = Math.ceil(a); q < a + W; q++) { c.globalAlpha = q % 4 === 0 ? 1 : 0.4; c.beginPath(); c.moveTo(x(q), 0); c.lineTo(x(q), h); c.stroke(); } c.globalAlpha = 1;
+      var any = false; notes.forEach(function (n) {
+        if (n.t > a + W || n.t + n.d < a) return; any = true; var on = b >= n.t && b < n.t + n.d, y = (hi - n.p) * rh - 9; c.fillStyle = on ? css('--c-sun', '#cf0') : css('--c-brand-fill', '#0cf'); c.beginPath(); if (c.roundRect) c.roundRect(x(n.t) + 1, y, Math.max(8, n.d / W * w - 3), 18, 5); else c.rect(x(n.t) + 1, y, Math.max(8, n.d / W * w - 3), 18); c.fill();
+        if (n.d / W * w > 26) { c.fillStyle = '#0b1020'; c.font = '700 12px ' + css('--font-body', 'sans-serif'); c.fillText(T.name(n.p), x(n.t) + 6, y + 13); }
+      });
+      if (!any) { c.fillStyle = css('--c-muted', '#555'); c.font = '600 14px ' + css('--font-body', 'sans-serif'); c.fillText(notes[0].t > b ? 'The line starts in ' + Math.ceil((notes[0].t - b) / 4) + (Math.ceil((notes[0].t - b) / 4) === 1 ? ' bar' : ' bars') : 'The line is over', x(b) + 12, h / 2); }
+      c.strokeStyle = css('--c-rec', '#d6143a'); c.lineWidth = 2.5; c.beginPath(); c.moveTo(x(b), 0); c.lineTo(x(b), h); c.stroke();
+    } };
+    st.views.push(v); v.draw(); st.changed(false);
+  };
+  CMD.hearline = function (a) { var t = this.track('tguide'); if (t) { t.mute = !a.on; A.update(this.doc); this.changed(false); } };
+
+  // ------------------------------------------------------------------ the finished file's fingerprint (never leaves this device)
+  HB.fingerprint = function (blob) {
+    if (!root.crypto || !root.crypto.subtle) return Promise.reject(new Error('This browser can\'t work out a fingerprint here.')); if (blob.size > 5e8) return Promise.reject(new Error('That file is over 500 MB.'));
+    return blob.arrayBuffer().then(function (ab) { return root.crypto.subtle.digest('SHA-256', ab); }).then(function (h) { return [].map.call(new Uint8Array(h), function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join(''); });
+  };
+  HB.pickPrint = function () {   // choose a file -> Promise('' | json {name, size, sha})
+    return new Promise(function (res, rej) { var i = document.createElement('input'); i.type = 'file'; i.accept = 'audio/*,video/*,.wav,.mp3,.mid'; i.addEventListener('cancel', function () { res(''); }); i.onchange = function () { var f = i.files[0]; if (!f) { res(''); return; } HB.fingerprint(f).then(function (s) { res(JSON.stringify({ name: f.name, size: f.size, sha: s })); }, rej); }; i.click(); });
+  };
+  S.keepPrint = function (blob, name) { var st = this; return HB.fingerprint(blob).then(function (s) { st.lastFile = { name: name, size: blob.size, sha: s }; }, function (e) { console.warn('fingerprint', e); }); };
+  CMD.lastfile = function () { return this.lastFile || { sha: '' }; };
 
   // ------------------------------------------------------------------ clean-up: hear it without, and what it did
   CMD.rawvoice = function () { this.rawVoice = !this.rawVoice; this.voiceChanged(); this.changed(false); };

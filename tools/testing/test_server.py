@@ -282,6 +282,85 @@ as_user(bob)
 ok(call("take_back_duet", tk["id"]))
 assert ep(key=u["key"]).status == 404 and ep(key=tk["key"]).status == 404, "taken back everywhere"
 ok(call("send_duet_take", dkey, "d2", wav, 3, 0, 0, ""))
+# round 2 invitations: a harmony to follow, an open verse with the friend's own words
+as_user(ana)
+line = {"notes": [{"t": 32, "d": 1, "p": 64}, {"t": 33, "d": 1, "p": 67, "v": 0.7}], "name": "third"}
+bad(call("create_duet", sid, "s2", "", "harmony"), "a harmony needs a line")
+bad(call("create_duet", sid, "s2", "", "harmony", {"notes": [{"t": -1, "d": 1, "p": 64}]}))
+bad(call("create_duet", sid, "s2", "", "harmony", {"notes": [{"t": 1, "d": 1, "p": 64}] * 500}))
+bad(call("create_duet", sid, "", "", "verse"), "an open verse needs a part")
+bad(call("create_duet", sid, "", "", "karaoke"))
+hkey = [x for x in ok(call("create_duet", sid, "s2", "", "harmony", line))["links"] if x["kind"] == "harmony"][0]["key"]
+vkey = [x for x in ok(call("create_duet", sid, "s1", "", "verse"))["links"] if x["kind"] == "verse"][0]["key"]
+as_user(None)
+h = ok(call("get_duet", hkey))
+assert h["kind"] == "harmony" and h["guide"]["notes"] == [{"t": 32, "d": 1, "p": 64}, {"t": 33, "d": 1, "p": 67}], h
+as_user(bob)
+ok(call("send_duet_take", vkey, "d3", wav, 3, 0, 0, "", "my own words\non your verse"))
+ok(call("send_duet_take", hkey, "d4", wav, 3, 32, 0, "", "words nobody asked for"))
+as_user(ana)
+got = {x["words"]: x for x in ok(call("list_duets", sid))["takes"]}
+assert "my own words\non your verse" in got and "words nobody asked for" not in got
+use = ok(call("use_duet_take", got["my own words\non your verse"]["id"]))["take"]
+assert use["words"].startswith("my own") and use["section"] == "s1" and use["by"] == "Bob Stone"
+again = ok(call("use_duet_take", got["my own words\non your verse"]["id"]))["take"]
+assert again["key"] == use["key"], "added twice, copied once"
+
+# names strangers see are never made from an email address
+noname = T.users.add_row(email="secret.person@example.com", enabled=True, display_name="")
+as_user(noname)
+ok(call("send_duet_take", hkey, "d5", wav, 3, 32, 0, ""))
+own_song = ok(call("create_song", "Quiet", "lofi", json.dumps(DOC)))["song"]
+nkey = ok(call("share_song", own_song["id"], True))["song"]["share_key"]
+as_user(ana)
+assert "ecret" not in json.dumps(call("list_duets", sid)["takes"])
+as_user(None)
+assert "ecret" not in json.dumps(call("get_shared", nkey))
+
+# certificates: only the owner makes one, the server works out the facts, strangers can check it, the owner takes it down
+sha = "ab" * 32
+as_user(None)
+assert denied("make_proof", sid, "Ana", sha, "song.mp3", 1000) and denied("list_proofs", sid) and denied("drop_proof", "x")
+as_user(bob)
+bad(call("make_proof", sid, "Bob", sha, "song.mp3", 1000), "not Bob's song")
+bad(call("list_proofs", sid))
+as_user(ana)
+ok(call("save_take", sid, "k9", wav, 4))
+pdoc = dict(DOC, clips=[{"id": "a", "track": "t2", "start": 0, "len": 8, "take": "k9", "offset": 0}, {"id": "b", "track": "t2", "start": 8, "len": 8, "take": "d3", "offset": 0}, {"id": "c", "track": "t1", "start": 0, "len": 8, "pat": "p1"}],
+            patterns={"p1": {"kind": "notes", "len": 8, "notes": [], "name": "Hummed melody"}}, lyrics={"s1": "my own words", "s2": "And it gets lighter, it gets lighter\nfour words of mine"}, words_by={"s1": "Bob Stone"})
+ok(call("save_song", sid, json.dumps(pdoc)))
+bad(call("make_proof", sid, "Ana", "not a fingerprint", "song.mp3", 1000))
+bad(call("make_proof", sid, "ana@example.com", sha, "song.mp3", 1000), "no email address on a public page")
+bad(call("make_proof", sid, "Ana", sha, "song.mp3", 0))
+f = ok(call("list_proofs", sid))["facts"]
+assert f["own"]["takes"] == 1 and f["friends"] == [{"name": "Bob Stone", "takes": 1, "seconds": 3}] and f["hummed"] == 1, f
+assert f["words"] == 4, "example words and a friend's words are not counted as Ana's: %r" % f["words"]
+pr = ok(call("make_proof", sid, "Ana K", sha.upper(), "song.mp3", 1000))["proof"]
+ok(call("save_song", sid, json.dumps(DOC)))
+as_user(None)
+pub = ok(call("get_proof", pr["key"]))["proof"]
+assert pub["sha"] == sha and pub["facts"]["own"]["takes"] == 1 and "id" not in pub and "example.com" not in json.dumps(pub), "a snapshot, without private data"
+bad(call("get_proof", "nothing-at-this-address"))
+bad(call("get_proof", None))
+as_user(bob)
+bad(call("drop_proof", pr["id"]))
+as_user(ana)
+ok(call("drop_proof", pr["id"]))
+as_user(None)
+bad(call("get_proof", pr["key"]), "taken down")
+as_user(ana)
+last = ok(call("make_proof", sid, "", sha, "song.mp3", 1000))["proof"]
+# a copied song says where it came from, whatever the browser sends; its recordings still belong to who sang them
+skey2 = ok(call("share_song", sid, True))["song"]["share_key"]
+as_user(bob)
+cp = ok(call("duplicate_song", sid, None))["song"]["id"]
+ok(call("save_song", cp, json.dumps(DOC)))
+assert T.songs.get_by_id(cp)["doc"]["from_song"] == {"title": T.songs.get_by_id(sid)["title"], "by": "Ana"}
+assert T.takes.get(song=T.songs.get_by_id(cp), take_id="k9")["owner"] == ana
+as_user(bob)
+ok(call("delete_song", cp))
+as_user(noname)
+ok(call("delete_song", own_song["id"]))
 as_user(ana)
 for l in ok(call("list_duets", sid))["links"]:
     ok(call("close_duet", l["id"]))
@@ -290,7 +369,7 @@ bad(call("get_duet", dkey), "closed")
 
 as_user(ana)
 ok(call("delete_song", sid))
-assert not T.versions.search(song=T.songs.get_by_id(sid)) and not T.duet_takes.search() and not T.duets.search()
+assert not T.versions.search(song=T.songs.get_by_id(sid)) and not T.duet_takes.search() and not T.duets.search() and not T.proofs.search()
 assert len(T.takes.search()) == 1, "deleting a song deletes its recordings (the copy keeps its own)"
 assert call("list_songs")["total"] == 0
 
@@ -322,7 +401,7 @@ assert "email" in r["tables"]["users"] and "title" in r["tables"]["songs"] and r
 
 # ---------------------------------------------------------------------------------- every callable is covered by a permission check
 # A callable that changes data without require_user / a C.require_* check is a security hole. List the public ones here.
-PUBLIC = {"count_visit", "log_client_error", "session_ping", "get_me", "submit_feedback", "get_spotlight", "get_song", "get_shared", "get_duet", "record_play", "react", "legal_state", "legal_accept", "lifetime_status", "lifetime_confirm"}
+PUBLIC = {"count_visit", "log_client_error", "session_ping", "get_me", "submit_feedback", "get_spotlight", "get_song", "get_shared", "get_duet", "get_proof", "record_play", "react", "legal_state", "legal_accept", "lifetime_status", "lifetime_confirm"}
 for name, (f, need) in sorted(anvil.server.CALLABLES.items()):
     if name in PUBLIC:
         continue

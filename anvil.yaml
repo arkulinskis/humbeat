@@ -92,6 +92,11 @@ db_schema:
         width: 200
       name: is_demo
       type: bool
+    - admin_ui:
+        order: 14
+        width: 200
+      name: words
+      type: string
     indexes: []
     server: full
     title: Duet takes (recordings friends sent)
@@ -140,6 +145,16 @@ db_schema:
         width: 200
       name: is_demo
       type: bool
+    - admin_ui:
+        order: 8
+        width: 200
+      name: kind
+      type: string
+    - admin_ui:
+        order: 9
+        width: 200
+      name: guide
+      type: simpleObject
     indexes: []
     server: full
     title: Duets (Sing with me links)
@@ -299,6 +314,74 @@ db_schema:
     indexes: []
     server: full
     title: Lifetime purchases
+  proofs:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: key
+      type: string
+    - admin_ui:
+        order: 1
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: song
+      target: songs
+      type: link_single
+    - admin_ui:
+        order: 3
+        width: 200
+      name: title
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: name
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: facts
+      type: simpleObject
+    - admin_ui:
+        order: 6
+        width: 200
+      name: fingerprint
+      type: string
+    - admin_ui:
+        order: 7
+        width: 200
+      name: file_name
+      type: string
+    - admin_ui:
+        order: 8
+        width: 200
+      name: file_size
+      type: number
+    - admin_ui:
+        order: 9
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 10
+        width: 200
+      name: open
+      type: bool
+    - admin_ui:
+        order: 11
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Proofs (You own this song certificates)
   reactions:
     client: none
     columns:
@@ -712,8 +795,11 @@ native_deps:
     <script src="_/theme/hb-music.js?v=0b302709bf"></script>
     <script src="_/theme/hb-audio.js?v=d1eb4a4e27"></script>
     <script src="_/theme/hb-voice.js?v=75f1e08c7d"></script>
+    <script src="_/theme/hb-dsp.js?v=8ea8943cb7"></script>
     <script src="_/theme/hb-safe.js?v=9cb8750f05"></script>
     <script src="_/theme/hb-studio.js?v=07da6cdf7a"></script>
+    <script src="_/theme/hb-tools.js?v=d209a1b46f"></script>
+    <script src="_/theme/hb-video.js?v=f5fb27d076"></script>
     <script src="_/theme/hb-art.js?v=ad63b9c4ef"></script>
     <script defer src="_/theme/hb-nd.js?v=59fac994b4"></script>
 package_name: Humbeat

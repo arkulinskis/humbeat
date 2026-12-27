@@ -1,5 +1,6 @@
 import json
 
+import anvil.js
 from anvil import *
 from anvil.js import window
 
@@ -32,6 +33,9 @@ class Hum(HumTemplate):
         self.grid_drop.items = GRIDS
         self.grid_drop.selected_value = 0.25
         self.snap_box.visible = hum
+        self.rescue.visible = hum
+        self.cv_box.visible = self.listen_button.visible = not hum
+        self.opened = False
         sel = page.s.get("track") or {}
         self.replace_button.visible = sel.get("kind") == ("notes" if hum else "drums")
         self._step("intro")
@@ -87,19 +91,30 @@ class Hum(HumTemplate):
             if empty:
                 self.result_label.text = "Humbeat didn't hear clear notes. Try again a bit louder, with \"da da\" on each note."
             else:
-                self.result_label.text = "Heard %s over %s: %s. Your tune sounds like %s; the song is in %s." % (
-                    state.plural(r["count"], "note"), state.plural(int(r["beats"] // 4) or 1, "bar"), " ".join(r.get("names") or []),
-                    r.get("keyName"), r.get("songKey"))
+                self.result_label.text = "Your tune sounds like %s; the song is in %s. The dashed notes are guesses: listen, then drag them where they belong." % (
+                    r.get("keyName"), r.get("songKey")) if r.get("guessed") else "Your tune sounds like %s; the song is in %s. Move any note that isn't what you meant." % (r.get("keyName"), r.get("songKey"))
         else:
             self.result_label.text = ("Heard nothing that sounded like a drum. Try again closer to the microphone." if empty else
                                       "Heard %d kicks, %d snares and %d hi-hats over %s." % (r["kicks"], r["snares"], r["hats"], state.plural(int(r["beats"] // 4) or 1, "bar")))
         for b in (self.use_button, self.replace_button, self.listen_button):
             b.enabled = not empty
-        self.st.humPreview(self.dom_nodes["cv"])
+        if self.kind != "hum":
+            self.st.humPreview(self.dom_nodes["cv"])
+            return
+        self.rescue.visible = not empty
+        if empty:
+            return
+        if self.opened:
+            self.rescue.again(self.st._humOut)
+        else:
+            self.opened = True
+            self.rescue.open(lambda cv, change: self.st.humLine(cv, change))
 
     @handle("inst_drop", "change")
     def inst_drop_change(self, **event_args):
-        self._analyse()
+        if self.kind == "hum":  # the corrections stay: another instrument only moves the tune by whole octaves
+            self.st.humInst(self.inst_drop.selected_value)
+            self.rescue.redraw()
         self.st.humListen(self.inst_drop.selected_value)
 
     @handle("grid_drop", "change")
@@ -116,6 +131,8 @@ class Hum(HumTemplate):
 
     @handle("again_button", "click")
     def again_button_click(self, **event_args):
+        self.opened = False
+        self.rescue.close()
         self._step("intro")
 
     def _use(self, mode):

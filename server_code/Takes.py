@@ -33,13 +33,13 @@ def delete_for(song):
         r.delete()
 
 
-def copy_takes(src, dst, owner):
-    """Copies src's recordings into dst (new keys). -> {take_id: new key}"""
+def copy_takes(src, dst):
+    """Copies src's recordings into dst (new keys); each stays marked with the person who sang it. -> {take_id: new key}"""
     out = {}
     for r in app_tables.takes.search(song=src):
         k = _key()
-        app_tables.takes.add_row(song=dst, owner=owner, take_id=r["take_id"], audio=r["audio"], seconds=r["seconds"], key=k,
-                                 created=C.now(), is_demo=False)
+        app_tables.takes.add_row(song=dst, owner=r["owner"], take_id=r["take_id"], audio=r["audio"], seconds=r["seconds"], key=k,
+                                 created=r["created"], is_demo=False)
         out[r["take_id"]] = k
     return out
 

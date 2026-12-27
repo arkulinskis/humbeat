@@ -1,0 +1,30 @@
+<div class="hr-host">
+  <div class="hr">
+    <div class="hr-top">
+      <anvil-component type="Label" name="sum_label" prop:role='["hr-sum"]'></anvil-component>
+      <div class="hr-key"><span class="hr-k1">what you hummed</span><span class="hr-k2">note</span><span class="hr-k3">guessed note</span></div>
+    </div>
+    <div class="hr-scroll" anvil:dom-node="box"><canvas class="hr-cv" anvil:dom-node="cv" tabindex="0" role="slider" aria-label="Notes on the line you hummed. Left and right pick a note, up and down change it, Shift with left or right changes the length, K puts it in the key, Enter plays it, Delete removes it." aria-valuenow="0" aria-valuetext="No note picked"></canvas></div>
+    <div class="hr-bar">
+      <anvil-component type="Button" name="tune_button" prop:text="Play the notes" prop:role='["btn", "btn-sm", "ic-play"]'></anvil-component>
+      <anvil-component type="Button" name="hum_button" prop:text="Play my hum" prop:role='["btn", "btn-sm", "ic-hum"]'></anvil-component>
+      <anvil-component type="Button" name="both_button" prop:text="Both together" prop:role='["btn", "btn-sm", "ic-layers"]'></anvil-component>
+      <anvil-component type="Button" name="guess_button" prop:text="Next guessed note" prop:role='["btn", "btn-sm", "btn-primary", "ic-arrow"]'></anvil-component>
+      <anvil-component type="Button" name="undo_button" prop:text="Undo" prop:role='["btn", "btn-sm", "btn-ghost", "ic-undo"]'></anvil-component>
+    </div>
+    <div class="hr-note">
+      <anvil-component type="Label" name="note_label" prop:role='["hr-note-text"]'></anvil-component>
+      <div class="hr-acts" anvil:name="acts">
+        <anvil-component type="Button" name="down_button" prop:text="Lower" prop:role='["btn", "btn-sm", "ic-down"]'></anvil-component>
+        <anvil-component type="Button" name="up_button" prop:text="Higher" prop:role='["btn", "btn-sm", "ic-up"]'></anvil-component>
+        <anvil-component type="Button" name="shorter_button" prop:text="Shorter" prop:role='["btn", "btn-sm", "ic-zoomout"]'></anvil-component>
+        <anvil-component type="Button" name="longer_button" prop:text="Longer" prop:role='["btn", "btn-sm", "ic-plus"]'></anvil-component>
+        <anvil-component type="Button" name="octdown_button" prop:text="Octave down" prop:role='["btn", "btn-sm"]'></anvil-component>
+        <anvil-component type="Button" name="octup_button" prop:text="Octave up" prop:role='["btn", "btn-sm"]'></anvil-component>
+        <anvil-component type="Button" name="key_button" prop:text="Into the key" prop:role='["btn", "btn-sm", "ic-key"]'></anvil-component>
+        <anvil-component type="Button" name="ok_button" prop:text="Sounds right" prop:role='["btn", "btn-sm", "ic-check"]'></anvil-component>
+        <anvil-component type="Button" name="del_button" prop:text="Delete" prop:role='["btn", "btn-sm", "btn-danger", "ic-trash"]'></anvil-component>
+      </div>
+    </div>
+  </div>
+</div>

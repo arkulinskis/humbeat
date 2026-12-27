@@ -1,0 +1,46 @@
+<div class="ui tp">
+  <h2 class="dlg-h">Tap the drums</h2>
+  <div anvil:name="step_teach">
+    <p class="hum-lead">Tap the table like a drummer. Show Humbeat your three sounds once, four taps each.</p>
+    <div class="tp-teach">
+      <div class="tp-t" anvil:name="t_kick"><b>Kick</b><span>Low and full: your palm on the table.</span><anvil-component type="Button" name="kick_button" prop:text="Teach the kick" prop:role='["btn", "ic-mic"]'></anvil-component><anvil-component type="Label" name="kick_label" prop:role='["tp-n"]'></anvil-component></div>
+      <div class="tp-t" anvil:name="t_snare"><b>Snare</b><span>Sharp: a knuckle, or a pen.</span><anvil-component type="Button" name="snare_button" prop:text="Teach the snare" prop:role='["btn", "ic-mic"]'></anvil-component><anvil-component type="Label" name="snare_label" prop:role='["tp-n"]'></anvil-component></div>
+      <div class="tp-t" anvil:name="t_hat"><b>Hi-hat</b><span>Light and quick: a fingernail.</span><anvil-component type="Button" name="hat_button" prop:text="Teach the hi-hat" prop:role='["btn", "ic-mic"]'></anvil-component><anvil-component type="Label" name="hat_label" prop:role='["tp-n"]'></anvil-component></div>
+    </div>
+    <anvil-component type="Label" name="teach_label" prop:role='["tp-say"]'></anvil-component>
+  </div>
+  <div anvil:name="step_ready" class="tp-ready">
+    <anvil-component type="CheckBox" name="song_box" prop:text="Play the song while I tap" prop:checked="true"></anvil-component>
+    <div class="ui-row">
+      <anvil-component type="Button" name="mic_button" prop:text="Tap on the table" prop:role='["btn", "btn-primary", "ic-mic"]'></anvil-component>
+      <anvil-component type="Button" name="pad_button" prop:text="Tap on the screen or keys" prop:role='["btn", "ic-grid"]'></anvil-component>
+      <anvil-component type="Button" name="cancel_button" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component>
+    </div>
+    <p class="ui-hint">Four clicks count you in. One or two bars are plenty: Humbeat repeats them to the end of the section. With headphones on, the clicks stay out of the recording.</p>
+  </div>
+  <div anvil:name="step_rec" class="hum-rec">
+    <anvil-component type="Label" name="rec_label" prop:role='["hum-big"]'></anvil-component>
+    <div class="tp-pads" anvil:name="pads" role="group" aria-label="Drum pads">
+      <button type="button" class="tp-pad tp-kick" data-lane="kick" anvil:dom-node="p_kick">Kick<kbd>F</kbd></button>
+      <button type="button" class="tp-pad tp-snare" data-lane="snare" anvil:dom-node="p_snare">Snare<kbd>J</kbd></button>
+      <button type="button" class="tp-pad tp-hat" data-lane="hat" anvil:dom-node="p_hat">Hi-hat<kbd>K</kbd></button>
+    </div>
+    <anvil-component type="Button" name="stop_button" prop:text="Stop" prop:role='["btn", "btn-primary", "btn-lg", "ic-stop"]'></anvil-component>
+    <anvil-component type="Timer" name="tick" prop:interval="0"></anvil-component>
+  </div>
+  <div anvil:name="step_done">
+    <anvil-component type="Label" name="result_label" prop:role='["hum-lead"]'></anvil-component>
+    <div class="tp-grid" anvil:dom-node="grid" role="group" aria-label="What Humbeat heard. Press a hit to give it to the next drum, Delete takes it out."></div>
+    <div class="hum-opts">
+      <anvil-component type="Humbeat.Components.Slider" name="tidy_slider" prop:label="Tidy the timing" prop:min_value="0" prop:max_value="1" prop:step="0.05"></anvil-component>
+      <label class="ui-field"><span>Snap to</span><anvil-component type="DropDown" name="grid_drop"></anvil-component></label>
+      <label class="ui-field"><span>Drum kit</span><anvil-component type="DropDown" name="kit_drop"></anvil-component></label>
+    </div>
+    <div class="ui-row end hum-actions">
+      <anvil-component type="Button" name="again_button" prop:text="Try again" prop:role='["btn", "btn-ghost", "ic-refresh"]'></anvil-component>
+      <anvil-component type="Button" name="listen_button" prop:text="Listen" prop:role='["btn", "ic-play"]'></anvil-component>
+      <anvil-component type="Button" name="replace_button" prop:text="Replace the selected drums" prop:role='["btn"]'></anvil-component>
+      <anvil-component type="Button" name="use_button" prop:text="Add it to the song" prop:role='["btn", "btn-primary", "ic-plus"]'></anvil-component>
+    </div>
+  </div>
+</div>

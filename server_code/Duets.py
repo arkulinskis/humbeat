@@ -17,6 +17,8 @@ from . import Lifetime, Takes
 
 OPEN_FREE, OPEN_PAID = 2, 20      # open links per person
 PER_SINGER, PER_DUET = 5, 40      # takes waiting on one link
+KINDS = ("any", "harmony", "verse")   # sing what you like, follow a harmony line, write your own words for an open part
+MAX_GUIDE = 400                       # notes in a harmony line
 GONE = "This invitation is closed. Ask your friend for a new link."
 NOT_READY = "Singing together isn't switched on yet. Please try again later."
 
@@ -42,6 +44,34 @@ def _by_key(key):
     return r if r is not None and r["open"] and r["song"] is not None else None
 
 
+def _opt(r, column, default=""):
+    """A column added later: empty until the schema change is accepted."""
+    try:
+        return r[column] or default
+    except Exception:
+        return default
+
+
+def _guide(g):
+    """The harmony line the browser worked out: [{t, d, p}] in beats and MIDI notes, or None if it isn't one."""
+    if not isinstance(g, dict) or not isinstance(g.get("notes"), list) or not 0 < len(g["notes"]) <= MAX_GUIDE:
+        return None
+    out = []
+    for n in g["notes"]:
+        try:
+            t, d, p = float(n["t"]), float(n["d"]), int(n["p"])
+        except (TypeError, ValueError, KeyError):
+            return None
+        if not (0 <= t < 5000 and 0 < d <= 64 and 0 <= p <= 127):
+            return None
+        out.append({"t": round(t, 3), "d": round(d, 3), "p": p})
+    return {"notes": out, "name": C.text(g.get("name"), 40)}
+
+
+def singer_name(r):
+    return C.public_name(r["singer"], "A friend")
+
+
 def _section_name(doc, sid):
     for s in (doc or {}).get("sections") or []:
         if isinstance(s, dict) and s.get("id") == sid:
@@ -50,7 +80,7 @@ def _section_name(doc, sid):
 
 
 def _take(r, mine=False):
-    return {"id": r.get_id(), "by": r["singer_name"] or "A friend", "seconds": r["seconds"] or 0, "note": r["note"] or "", "key": r["key"],
+    return {"id": r.get_id(), "by": singer_name(r), "words": _opt(r, "words"), "section": _opt(r["duet"], "section") if r["duet"] is not None else "", "seconds": r["seconds"] or 0, "note": r["note"] or "", "key": r["key"],
             "status": r["status"] or "new", "at": C.iso(r["created"]), "start": r["start"] or 0, "mine": mine}
 
 
@@ -72,7 +102,8 @@ def delete_for(song):
 
 # ------------------------------------------------------------------ the song's owner
 @anvil.server.callable(require_user=True)
-def create_duet(song_id, section, note):
+def create_duet(song_id, section, note, kind="any", guide=None):
+    """kind harmony needs guide (the line to follow), kind verse needs a section (the open part)."""
     song, me = _song(song_id)
     if song is None:
         return C.fail("You can only invite people into your own songs.")
@@ -86,8 +117,16 @@ def create_duet(song_id, section, note):
     section = C.text(section, 40)
     if section and not _section_name(song["doc"], section):
         section = ""
+    if kind not in KINDS:
+        return C.fail("Pick what your friend should sing.")
+    line = _guide(guide) if kind == "harmony" else None
+    if kind == "harmony" and line is None:
+        return C.fail("There is no line to follow yet. Record or hum the tune first, then ask for a harmony to it.")
+    if kind == "verse" and not section:
+        return C.fail("Pick the part your friend should write.")
+    extra = {} if kind == "any" else {"kind": kind, "guide": line}
     app_tables.duets.add_row(song=song, owner=me, key=secrets.token_urlsafe(18), section=section, note=C.text(note, 300, multiline=True),
-                             open=True, created=C.now(), is_demo=False)
+                             open=True, created=C.now(), is_demo=False, **extra)
     return list_duets(song_id)
 
 
@@ -99,7 +138,7 @@ def list_duets(song_id):
     if not _ready():
         return C.fail(NOT_READY)
     newest = tables.order_by("created", ascending=False)
-    links = [{"id": r.get_id(), "key": r["key"], "note": r["note"] or "", "section": _section_name(song["doc"], r["section"]) or "The whole song", "at": C.iso(r["created"])}
+    links = [{"id": r.get_id(), "key": r["key"], "note": r["note"] or "", "section": _section_name(song["doc"], r["section"]) or "The whole song", "at": C.iso(r["created"]), "kind": _opt(r, "kind", "any")}
              for r in app_tables.duets.search(newest, song=song, open=True)]
     return C.ok(links=links, takes=[_take(r) for r in app_tables.duet_takes.search(newest, song=song)])
 
@@ -130,14 +169,27 @@ def use_duet_take(take_id):
     song = r["song"]
     if len(app_tables.takes.search(song=song)) >= Takes.MAX_TAKES:
         return C.fail("This song has %d recordings, the most it can keep. Use File > Clean up recordings first." % Takes.MAX_TAKES)
-    tid, key = r["take_id"], Takes._key()
-    old = app_tables.takes.get(song=song, take_id=tid)
+    key = _use(r.get_id())
+    if key is None:
+        return C.fail("That recording isn't here any more. Your friend may have taken it back.")
+    return C.ok(take={"id": r["take_id"], "key": key, "sec": r["seconds"] or 0, "start": r["start"] or 0, "offset": r["offset"] or 0, "by": singer_name(r),
+                      "words": _opt(r, "words"), "section": _opt(r["duet"], "section") if r["duet"] is not None else ""})
+
+
+@tables.in_transaction
+def _use(row_id):
+    """In one step, so a double click makes one copy and a take that is being taken back isn't copied. -> its key in the song"""
+    r = C.row_by_id(app_tables.duet_takes, row_id)
+    if r is None:
+        return None
+    old = app_tables.takes.get(song=r["song"], take_id=r["take_id"])
     if old is not None:
         key = old["key"]
     else:
-        app_tables.takes.add_row(song=song, owner=r["singer"], take_id=tid, audio=r["audio"], seconds=r["seconds"], key=key, created=C.now(), is_demo=False)
+        key = Takes._key()
+        app_tables.takes.add_row(song=r["song"], owner=r["singer"], take_id=r["take_id"], audio=r["audio"], seconds=r["seconds"], key=key, created=C.now(), is_demo=False)
     r["status"] = "used"
-    return C.ok(take={"id": tid, "key": key, "sec": r["seconds"] or 0, "start": r["start"] or 0, "offset": r["offset"] or 0, "by": r["singer_name"] or "A friend"})
+    return key
 
 
 @anvil.server.callable(require_user=True)
@@ -161,12 +213,12 @@ def get_duet(key):
     doc = song["doc"] or {}
     mine = [_take(r, True) for r in app_tables.duet_takes.search(tables.order_by("created", ascending=False), duet=d, singer=me)] if me is not None else []
     return C.ok(song={"title": song["title"] or "Untitled song", "genre": song["genre"] or "hopecore", "doc": doc, "takes": Takes.takes_for(song), "cover_seed": song["cover_seed"] or 1},
-                by=C.name_of(d["owner"]), note=d["note"] or "", section=d["section"] or "", section_name=_section_name(doc, d["section"]),
+                by=C.public_name(d["owner"], "Your friend"), kind=_opt(d, "kind", "any"), guide=_opt(d, "guide", None), note=d["note"] or "", section=d["section"] or "", section_name=_section_name(doc, d["section"]),
                 sent=mine, own=me is not None and d["owner"] == me)
 
 
 @anvil.server.callable(require_user=True)
-def send_duet_take(key, take_id, audio, seconds, start, offset, note):
+def send_duet_take(key, take_id, audio, seconds, start, offset, note, words=""):
     me = C.require_user()
     d = _by_key(key)
     if d is None:
@@ -191,9 +243,10 @@ def send_duet_take(key, take_id, audio, seconds, start, offset, note):
         return C.fail("This invitation is full. Ask your friend for a new link.")
     if C.rate_limited("send_duet", 20, 3600):
         return C.fail("That's a lot of recordings in one hour. Take a break and try again later.")
-    app_tables.duet_takes.add_row(duet=d, song=d["song"], singer=me, singer_name=C.name_of(me), take_id=take_id, key=Takes._key(),
+    extra = {"words": C.text(words, 4000, multiline=True)} if words and _opt(d, "kind") == "verse" else {}
+    app_tables.duet_takes.add_row(duet=d, song=d["song"], singer=me, singer_name=C.public_name(me, "A friend"), take_id=take_id, key=Takes._key(),
                                   audio=anvil.BlobMedia("audio/wav", audio.get_bytes(), name=take_id + ".wav"), seconds=round(seconds, 1), start=start,
-                                  offset=round(offset, 3), note=C.text(note, 200), status="new", created=C.now(), is_demo=False)
+                                  offset=round(offset, 3), note=C.text(note, 200), status="new", created=C.now(), is_demo=False, **extra)
     return C.ok()
 
 

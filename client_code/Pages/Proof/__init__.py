@@ -28,7 +28,7 @@ class Proof(ProofTemplate):
         self.at_label.text = proof_text.moment(p["at"])
         self.mine_label.text = "\n".join(proof_text.mine(f))
         them = proof_text.others(f)
-        self.others_box.visible = bool(them)
+        self.dom_nodes["others_box"].hidden = not them
         self.others_label.text = "\n".join(them)
         self.app_label.text = proof_text.app_part(f)
         size = int(p["size"])

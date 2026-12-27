@@ -188,6 +188,10 @@ class Taps(TapsTemplate):
     def cancel_button_click(self, **event_args):
         self.raise_event("x-close-alert", value=None)
 
+    @handle("close_button", "click")
+    def close_button_click(self, **event_args):
+        self.raise_event("x-close-alert", value=None)
+
     def _use(self, mode):
         if self.st.humUse(hb.js({"inst": self.kit_drop.selected_value, "mode": mode})):
             self.page.status("Your beat is in the song. Every hit is on the drum grid below, to move or remove.")

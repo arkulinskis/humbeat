@@ -838,7 +838,7 @@
   };
   S.freshName = function (kind) {
     var base = HB.SECTION_NAMES[kind], names = {}, n = 2; this.doc.sections.forEach(function (s) { names[s.name] = 1; });
-    if (!names[base]) return base; while (names[base + ' ' + n]) n++; return base + ' ' + n;
+    if (!names[base] && !names[base + ' 1']) return base; while (names[base + ' ' + n]) n++; return base + ' ' + n;
   };
   S.addSection = function (kind, afterId) {
     var st = this, d = st.doc; if (!HB.SECTION_NAMES[kind] || d.sections.length >= 60) return null;

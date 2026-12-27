@@ -141,6 +141,9 @@ function tap(x, at, kind, loud) {
 // ---- loop of the day
 {
   const a = D.daily('2026-12-26'), b = D.daily('2026-12-26'); check(JSON.stringify(a) === JSON.stringify(b), 'the same date gives everybody the same loop: ' + a.name + ', ' + a.bpm + ' BPM, ' + a.seconds + ' s');
+  const words = require('fs').readFileSync(require('path').join(__dirname, '../../server_code/starter_words.py'), 'utf8'), lost = [];
+  HB.GENRES.forEach((g) => { const l = HB.Doc.fromRecipe(g.id, { seed: 1 }).lyrics || {}; Object.keys(l).forEach((k) => String(l[k]).split('\n').forEach((x) => { x = x.trim(); if (x && !words.includes(JSON.stringify(x)) && !words.includes("'" + x + "'")) lost.push(x); })); });
+  check(!lost.length, 'every starter line is known to the server, so it never counts as your words' + (lost.length ? ': ' + lost.slice(0, 5).join(' / ') : ''));
   const seen = {}; let bad = 0; for (let i = 0; i < 400; i++) { const d = new Date(Date.UTC(2026, 11, 1) + i * 864e5).toISOString().slice(0, 10), q = D.daily(d); seen[q.genre + q.key] = 1; if (!q.doc.clips.length || q.doc.clips.some((c) => c.start + c.len > 32 || !q.doc.patterns[c.pat])) bad++; if (i && q.genre === D.daily(new Date(Date.UTC(2026, 11, i) ).toISOString().slice(0, 10)).genre) bad++; }
   check(!bad && Object.keys(seen).length > 100, '400 days of loops, all playable, never the same style two days running'); check(D.daily('2026-02-31') === null && D.daily('x') === null, 'not a date, no loop');
 }

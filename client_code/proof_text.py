@@ -39,7 +39,8 @@ def mine(f):
 
 def others(f):
     """What belongs to somebody else, or can't be told."""
-    out = ["%s sang %s (%s). Those recordings belong to them." % (x["name"], state.plural(x["takes"], "take"), state.plural(x["seconds"], "second")) for x in f.get("friends") or []]
+    out = ["%s sang %s (%s). %s to them." % (x["name"], state.plural(x["takes"], "take"), state.plural(x["seconds"], "second"), "That recording belongs" if x["takes"] == 1 else "Those recordings belong")
+           for x in f.get("friends") or []]
     if f.get("friend_words"):
         out.append("Some of the words are by %s." % f["friend_words"])
     if f.get("from_file"):

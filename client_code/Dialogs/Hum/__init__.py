@@ -54,6 +54,10 @@ class Hum(HumTemplate):
     def cancel_button_click(self, **event_args):
         self.raise_event("x-close-alert", value=None)
 
+    @handle("close_button", "click")
+    def close_button_click(self, **event_args):
+        self.raise_event("x-close-alert", value=None)
+
     @handle("start_button", "click")
     def start_button_click(self, **event_args):
         ok = self.st.humStart(self.kind, bool(self.song_box.checked))

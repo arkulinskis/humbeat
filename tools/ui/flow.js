@@ -150,8 +150,13 @@
     await until(() => /Listening/.test(norm($('.anvil-role-hum-big'))), 'hum listening', 15000);
     await sleep(6000);
     await click('.hum .anvil-role-btn-primary button', 'Stop');
-    const heard = await until(() => $$('.anvil-role-hum-lead').map(norm).find((t) => /^Heard/.test(t)), 'hum result', 30000);
-    ok(/Heard \d+ notes/.test(heard), 'hum: ' + heard.slice(0, 120));
+    const heard = await until(() => shown($('.anvil-role-hr-sum')) && /^\d+ note/.test(norm($('.anvil-role-hr-sum'))) && norm($('.anvil-role-hr-sum')), 'hum result', 30000);
+    ok(/^\d+ notes/.test(heard), 'hum: ' + heard.slice(0, 120));
+    const hc = $('.hr-cv'), says = () => hc.getAttribute('aria-valuetext').replace(', guessed', ''), hk = (key) => hc.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    hk('ArrowRight'); const was = says(); hk('ArrowUp');
+    ok(says() !== was, 'hum: the arrow keys change a note (' + was + ' -> ' + says() + ')');
+    await click('.hr .anvil-role-btn button', 'Undo');
+    ok(says() === was, 'hum: Undo brings the note back');
     const sel = $$('.hum select').find(shown), names = Array.from(sel.options).map((o) => o.textContent);
     sel.selectedIndex = names.indexOf('Strings'); sel.dispatchEvent(new Event('change', { bubbles: true }));
     await sleep(800);
@@ -174,10 +179,16 @@
     const secs0 = S().sections.length;
     await ribbon('Sections');
     await modal();
-    await click('.secd .anvil-role-btn button', 'Add at the end');
-    await until(() => S().sections.length === secs0 + 1 && $$('.sr').length === secs0 + 1, 'section added');
-    ok(true, 'sections: a section is added (' + (secs0 + 1) + ')');
-    await click('.secd .anvil-role-btn-primary button', 'Done');
+    await click('.sb .anvil-role-btn button', 'Break');
+    await until(() => S().sections.length === secs0 + 1 && $$('.sb-block').length === secs0 + 1, 'section added');
+    ok(true, 'sections: a break is added as a block (' + (secs0 + 1) + ')');
+    const order = () => S().sections.map((x) => x.id).join(), before = order(), first = $$('.sb-block')[0];
+    first.focus(); first.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true, cancelable: true }));
+    await until(() => order() !== before, 'section moved');
+    await click('.sb .anvil-role-btn button', 'Undo');
+    await until(() => order() === before, 'move undone');
+    ok(true, 'sections: Alt + arrow moves a block, Undo puts it back');
+    await click('.sb .anvil-role-btn-primary button', 'Done');
     await modalGone();
     await ribbon('Chords');
     await modal();
@@ -211,6 +222,12 @@
     let e = 0, m = 0; for (let i = 0; i < mix.length; i += 5) { e += Math.abs(mix[i] - sum[i]); m += Math.abs(mix[i]); }
     ok(m > 0 && e / m < 0.6, 'stems: together they sound like the mix (difference ' + (100 * e / m).toFixed(0) + '%, the limiter and reverb tails make up the rest)');
     ok(/Stems ready/.test(norm($('.anvil-role-st-status'))), 'stems: the status line says they are ready');
+
+    // ---- a cut of exactly 15 seconds, and the loop of the day
+    const cut = await ST().cut({ sec: 15, from: 0 });
+    ok(cut.ch[0].length === 15 * 44100 && cut.hit < 15, 'cut: exactly 15 seconds, last chord at ' + cut.hit.toFixed(1) + ' s');
+    const d1 = window.HB.dsp.daily('2026-12-26'), d2 = window.HB.dsp.daily('2026-12-26');
+    ok(JSON.stringify(d1) === JSON.stringify(d2) && d1.doc.sections.length === 1, 'loop of the day: the same for everyone (' + d1.name + ')');
 
     // ---- mix down offline (8 beats), and MIDI
     const buf = await window.HB.audio.render(ST().doc, { from: 0, to: 8, takeBuffer: ST().takeBuffer.bind(ST()) });

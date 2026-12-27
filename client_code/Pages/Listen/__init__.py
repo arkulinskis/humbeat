@@ -95,7 +95,7 @@ class Listen(ListenTemplate):
         if not self.total:
             self.react_label.text = "Press Play, then tap when a moment hits you. Nobody has reacted yet: be the first."
             return
-        slots: dict = {}
+        slots = {}  # no annotation on a name a lambda or comprehension uses: the browser's Python then loses it (NameError)
         for m in self.marks:
             slot = int(float(m.get("t") or 0) // 4) * 4
             slots[slot] = slots.get(slot, 0) + int(m.get("n") or 1)

@@ -59,10 +59,26 @@ parts play in which section, starter lyrics, song-starter ideas, and a plain-wor
 - **Versions** (File): automatic every 10 minutes of work (10 kept) and named ones (5 free, 50 with lifetime access); going
   back is one undo step. **Backup file** (`.humbeat`): the song and its recordings in one file, opened again with File > Open a backup.
 - **MP3 or WAV** (File, Mix): made on the device in a worker (`hb-export-worker.js`, `hb-master.js`: BS.1770 loudness and a
-  look-ahead limiter). Free: MP3 192, WAV 16-bit. Lifetime access: MP3 320, WAV 24-bit, -14 or -10 LUFS, one section.
+  true-peak limiter). "Where is it going?" sets the level each service publishes (`client_code/loudness.py`, with sources and the day
+  they were checked; where a service publishes none the dialog says so) and the finished file is measured. Free: MP3 192, WAV 16-bit.
+  Lifetime access: MP3 320, WAV 24-bit, loudness for a platform, one section.
+- **15, 30 or 60 seconds** (File, `Dialogs/ReelCut`): exactly that long, whole bars, the last chord rings out, no word cut in half
+  (`HB.dsp.reelPlan / reelDoc / voiceCut`, `A.renderExact`). Listening and the 15 s file are free.
+- **Fit to a video** (File, `Dialogs/VideoFit`, `hb-video.js`): finds the cuts of a clip on the device, bends the tempo by up to 6% (4% with a
+  voice) so they land on beats, ends with the picture, and writes the same MP4 / MOV with the song as its sound. Free up to 15 s.
+- **Rescue my hum** (`Components/HumRescue`, `HB.NoteLine`): the pitch you hummed with the notes on it; guessed notes are marked; drag, touch
+  or keys change pitch and length; hear hum and note together; one press into the key; undo. Also on the landing with an example.
+- **Build the song** (Song > Sections, `HB.Blocks`): sections as blocks to drag, duplicate and remove; clips, recordings and words move along
+  (`HB.dsp.arrange`; a recording over two sections is cut in the nearest pause).
+- **Tap the drums** (Record, `Dialogs/Taps`): teach three table sounds, tap a beat, or use the pads or F, J, K; tidy the timing by any amount.
+- **Clean-up** (Voice): room noise down, loud and quiet words evened out, "Hear it without"; the recording itself never changes.
+- **Loop of the day** (`#today`, `#studio/today/<date>`): eight bars worked out from the visitor's own date (`HB.dsp.daily`), no background job.
+- **Own this song** (File, `server_code/Proofs.py`, `#proof/<key>`, `#own`): a dated page of what you made with the finished file's SHA-256;
+  anyone can check a file on their own device; friends' takes are listed as theirs; it can be taken down. `#own` explains the limits.
 - **Sing with me** (Record, `#duet/<key>`, `server_code/Duets.py`): a link where a friend hears the song, records their own voice over
   it without an account and sends the take with a free one; the owner hears it and adds it as its own voice track. The
-  friend can take it back, the owner can close the link (2 open links free, 20 with lifetime access).
+  friend can take it back, the owner can close the link (2 open links free, 20 with lifetime access). An invitation can ask for a
+  harmony (a line to follow, worked out from your tune) or leave a verse open for the friend's own words.
 
 **Price**: $29 once (`server_code/lifetime_config.py`, `Lifetime.py`, `client_code/lifetime.py`). Everything is open until the App Secret
 `stripe_secret_key` is set. Versions and invitation limits are checked on the server; export options are checked in the page,
@@ -105,7 +121,7 @@ users, demo data (10 fictional shared songs built from recipes), older feedback.
 
 1. Anvil editor: **Create app → Clone from GitHub**, paste `https://github.com/arkulinskis/humbeat`.
 2. Check the **Users** service (email + password, Continue with Google, sign-up on).
-3. Accept the **Schema Mismatch** alert with **"The schema of the source code is correct"** (tables songs, takes, duets, duet_takes, versions, lifetime_purchases).
+3. Accept the **Schema Mismatch** alert with **"The schema of the source code is correct"** (tables songs, takes, duets, duet_takes, versions, proofs, lifetime_purchases).
 4. Run it, sign up with the admin email first, then **Publish**.
 
 <!-- libraries:start -->
@@ -141,13 +157,14 @@ git push origin master                   # deploy
 
 ```
 client_code/    startup, router, state, auth, legal, hb (the engines' Python face), songs (where songs live), rb (ribbon helpers)
-                Layouts/Shell; Pages/ Landing Auth Home Studio Styles Learn Listen Duet Profile Admin
+                Layouts/Shell; Pages/ Landing Auth Home Studio Styles Learn Listen Duet Today Own Proof Profile Admin
                 Ribbon/ FileTab HomeTab InsertTab RecordTab VoiceTab InstrumentTab EffectsTab SongTab LyricsTab MixTab
-                Components/ Cover CoverRoll Slider;  Dialogs/ NewSong PickInstrument Hum Sections Chords Share Versions Export SingWithMe
-                Items/ SongCard StyleTile StyleCard TrackHead LyricBlock InstTile PresetTile WordChip ProgChip SectionRow AdminSongRow ...
-server_code/    Songs.py, Takes.py (recordings + /_/api/take/<key>), Versions.py, Duets.py, Lifetime.py, DemoData.py, Admin.py, Accounts.py, Feedback.py, common.py, ...
+                Components/ Cover CoverRoll Slider HumRescue;  Dialogs/ NewSong PickInstrument Hum Sections Chords Share Versions Export SingWithMe Taps ReelCut VideoFit OwnSong
+                Items/ SongCard StyleTile StyleCard TrackHead LyricBlock InstTile PresetTile WordChip ProgChip ProofRow AdminSongRow ...
+server_code/    Songs.py, Takes.py (recordings + /_/api/take/<key>), Versions.py, Duets.py, Proofs.py, Lifetime.py, DemoData.py, Admin.py, Accounts.py, Feedback.py, common.py, ...
 theme/assets/   hb-music.js (theory, genres), hb-audio.js (synths, scheduler, export), hb-voice.js (recording, pitch, hum),
                 hb-studio.js (the studio + its views), hb-art.js (covers, hero), hb-nd.js (the song in 3D),
+                hb-dsp.js (tested sums: hum doubts, taps, cuts, tempo map, clean-up, daily loop), hb-tools.js, hb-video.js,
                 hb-safe.js (journal, backups), hb-master.js + hb-export-worker.js + hb-lame.min.js (MP3, loudness), app.css, app-kit.js, theme.css, icons
 tools/          check.py, ui_test.py + ui/*.js, testing/ (test_server.py, voice_test.js, engine_test.js, hum.wav), live/drive.mjs
 ```

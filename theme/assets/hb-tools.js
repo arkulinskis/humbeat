@@ -51,13 +51,14 @@
       for (var b = 0; b <= L.o.len; b++) { c.strokeStyle = line; c.globalAlpha = b % 4 === 0 ? 1 : 0.45; c.beginPath(); c.moveTo(L.xOf(b, g) + 0.5, 18); c.lineTo(L.xOf(b, g) + 0.5, g.h); c.stroke(); if (b % 4 === 0 && b < L.o.len) { c.globalAlpha = 1; c.fillStyle = muted; c.font = '600 11px ' + css('--font-body', 'sans-serif'); c.fillText('Bar ' + (b / 4 + 1), L.xOf(b, g) + 4, 12); } }
       c.globalAlpha = 1;
       // the notes
+      var names = [];   // written above the blocks, clear of the pitch line
       L.o.notes.forEach(function (n, i) {
         var x = L.xOf(n.t, g), w = Math.max(6, n.d * g.ppb - 2), y = L.yOf(n.p, g) - Math.max(6, g.rh * 0.46), h = Math.max(12, g.rh * 0.92), q = n.why && n.why.length && !n.ok;
         c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, 4); else c.rect(x, y, w, h);
         c.fillStyle = q ? css('--c-warn-soft', '#fff1cc') : css('--c-brand-fill', '#0cf'); c.fill();
         c.lineWidth = i === L.sel ? 3 : 1.5; c.strokeStyle = i === L.sel ? ink : q ? css('--c-warn', '#8a5600') : css('--c-ink-line', '#888'); c.setLineDash(q ? [4, 3] : []); c.stroke(); c.setLineDash([]);
         c.fillStyle = q ? css('--c-warn', '#8a5600') : css('--c-brand-ink', '#0b1020'); c.font = '700 11px ' + css('--font-body', 'sans-serif');
-        var s = T.name(n.p) + (q ? ' ?' : ''); if (w > c.measureText(s).width + 6) c.fillText(s, x + 4, y + h / 2 + 4); else if (q) c.fillText('?', x + w / 2 - 3, y - 3);
+        names.push([T.name(n.p) + (q ? ' ?' : ''), x + 1, y - 4, w, q]);
       });
       // what was really hummed
       var an = L.o.an; if (an) {
@@ -65,6 +66,7 @@
         for (i = 0; i < an.n; i++) { var f = an.f0[i]; if (f <= 0) { pen = false; continue; } var bt = (i * an.hop + an.offset - L.o.start) / spb, y2 = L.yOf(clamp(T.midiOf(f) + (L.o.shift || 0), g.lo, g.hi), g); if (bt < 0 || bt > L.o.len) { pen = false; continue; } if (pen) c.lineTo(L.xOf(bt, g), y2); else { c.moveTo(L.xOf(bt, g), y2); pen = true; } }
         c.stroke();
       }
+      c.font = '700 11px ' + css('--font-body', 'sans-serif'); names.forEach(function (m) { if (!m[4] && c.measureText(m[0]).width > m[3] + 6) return; c.fillStyle = m[4] ? css('--c-warn', '#8a5600') : ink; c.fillText(m[0], m[1], m[2]); });
       c.fillStyle = css('--c-surface', '#fff'); c.fillRect(0, 0, K - 2, g.h); c.fillStyle = muted; c.font = '500 11px ' + css('--font-body', 'sans-serif');
       for (p = g.lo; p <= g.hi; p++) if (((p - key) % 12 + 12) % 12 === 0 || (g.rh > 13 && T.inScale(p, key, scale))) c.fillText(T.name(p), 3, L.yOf(p, g) + 4);
       if (L.head >= 0) { c.strokeStyle = ink; c.lineWidth = 2; c.beginPath(); c.moveTo(L.xOf(L.head, g), 14); c.lineTo(L.xOf(L.head, g), g.h); c.stroke(); }

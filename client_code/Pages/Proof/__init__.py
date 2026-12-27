@@ -33,7 +33,11 @@ class Proof(ProofTemplate):
         self.app_label.text = proof_text.app_part(f)
         size = int(p["size"])
         self.file_label.text = "%s, %s bytes. Its SHA-256 fingerprint:" % (p["file"] or "A file", "{:,}".format(size))
-        self.sha_label.text = " ".join(p["sha"][i:i + 8] for i in range(0, 64, 8))
+        sha = self.sha
+        blocks = []
+        for i in range(0, 64, 8):
+            blocks.append(sha[i:i + 8])
+        self.sha_label.text = " ".join(blocks)
         window.document.title = "%s · Certificate · Humbeat" % p["title"]
 
     @handle("check_button", "click")

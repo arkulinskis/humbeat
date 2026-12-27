@@ -26,7 +26,7 @@
   }
   try {
     const studio = () => window.HB_STUDIO && document.querySelectorAll('.ar-lane, .ls-grid').length;
-    for (const h of ['#landing', '#auth', '#auth/signup', '#studio', '#styles', '#styles/metal', '#learn', '#listen/demo-hopecore-00-song']) await check(h, /studio|listen/.test(h) ? studio : null);
+    for (const h of ['#landing', '#auth', '#auth/signup', '#studio', '#styles', '#styles/metal', '#learn', '#today', '#own', '#listen/demo-hopecore-00-song']) await check(h, /studio|listen/.test(h) ? studio : null);
     // sign up so the member pages can be checked too
     location.hash = '#auth/signup';
     await until(() => window.UI_READY && $$('.au-card input').length >= 3, 'sign-up form');

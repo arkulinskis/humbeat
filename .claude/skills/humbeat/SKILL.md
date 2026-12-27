@@ -69,6 +69,10 @@ tools/                     check.py, assets.py, build_icons.py, make_icons.py, u
 - `hb-nd.js`: `HB.relief(el, st, {dark, onSeek})` on any Studio/Player/Duet, `HB.reliefDemo` on the landing. Building it blocks the page for a
   moment, so it calls `A.cushion(sec)` first; `A.late` counts notes that came too late (must stay 0 on real devices).
 - Exports: `st.exportSong({format, kbps, target, section})`; `node tools/testing/export_test.js` measures loudness, peaks and lengths.
+- Round 2 tools: `hb-dsp.js` holds the sums without a browser (`node tools/testing/dsp_test.js` prints the measured numbers), `hb-tools.js` draws
+  and listens, `hb-video.js` reads and writes MP4. `HB.cmds[name]` adds a studio command. Section order changes only through `HB.dsp.arrange`.
+- Never name a CSS class `.on`, `.sel` or `.pr-line`-like for a page: `.on` is the "active" state everywhere.
+- Loudness numbers live in `client_code/loudness.py`: check the service's own page before changing one. A certificate never claims a registration.
 - `HB.previewGenre` and the landing's example stop each other (`HB.endPreview`, `HB.demo.stop`).
 - `Duets.py`: `get_duet` is public by design (the link is the key); sending needs an account; `take_back_duet` deletes the file.
 

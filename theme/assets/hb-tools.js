@@ -31,6 +31,7 @@
   HB.NoteLine = function (canvas, o, change) {
     var L = this; L.cv = canvas; L.o = o; L.change = change || function () {}; L.sel = -1; L.past = []; L.head = -1; L.drag = null;
     var box = canvas.parentNode; L.box = box;
+    var css = function (name, fallback) { return (getComputedStyle(canvas).getPropertyValue(name) || '').trim() || fallback; };
     var K = 34;
     L.geom = function () {
       var w = box.clientWidth || 520, h = canvas.dataset.h ? Number(canvas.dataset.h) : 230, ppb = Math.max((w - K - 8) / Math.max(4, L.o.len), 26);
@@ -130,7 +131,7 @@
       if ((ev.ctrlKey || ev.metaKey) && (k === 'z' || k === 'Z')) m = 'undo'; else if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
       if (!m) return; ev.preventDefault(); ev.stopPropagation(); if (L.sel < 0 && (m === 'next' || m === 'prev')) L.pick(0); else L.act(m);
     }
-    canvas.style.touchAction = 'none';
+    canvas.style.touchAction = o.page ? 'pan-y' : 'none';
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('keydown', key);
     var ro = root.ResizeObserver ? new root.ResizeObserver(function () { if (!L.drag) L.draw(); }) : null; if (ro) ro.observe(box);
     var mo = new root.MutationObserver(function () { L.draw(); }); mo.observe(document.documentElement, { attributes: true });
@@ -143,6 +144,9 @@
     var p = this._humOut; if (!p || !p.notes) return; var r = HB.inst(inst).range, ps = p.notes.map(function (n) { return n.p; }).sort(function (a, b) { return a - b; }), mid = ps[Math.floor(ps.length / 2)] || 60, sh = Math.round(((r[0] + r[1]) / 2 - mid) / 12) * 12;
     p.notes.forEach(function (n) { n.p += sh; }); p.shift += sh; p.inst = inst;
   };
+  HB.whenSeen = function (node, fn) {   // once, when it is about to come into view
+    if (!root.IntersectionObserver) { fn(); return; } var io = new root.IntersectionObserver(function (l) { if (l.some(function (x) { return x.isIntersecting; })) { io.disconnect(); fn(); } }, { rootMargin: '300px' }); io.observe(node);
+  };
   // for the landing page: a tune made right here (a voice-like tone with a slide, a breathy note and an octave slip)
   HB.exampleHum = function () {
     var sr = 32000, bpm = 92, spb = 60 / bpm, tune = [[0, 1, 60], [1, 1, 64], [2, 1, 67], [3, 1, 69.42], [4, 1.5, 67], [5.5, 0.5, 79.2], [6, 1, 65], [7, 1, 64]], n = Math.round(sr * (8 * spb + 0.6)), x = new Float32Array(n), r = HB.rng(5), ph = 0;
@@ -154,7 +158,7 @@
       }
     });
     var hm = V.humToNotes(x, sr, { bpm: bpm, start: 0.1, grid: 0.5, snap: false, key: 0, scale: 'major', range: HB.inst('musicbox') ? HB.inst('musicbox').range : [48, 84], detail: true }); D.doubts(hm.notes);
-    return { kind: 'notes', len: 8, notes: hm.notes, an: hm.an, shift: hm.shift, start: 0.1, samples: x, sr: sr, grid: 0.5, inst: HB.INSTRUMENTS.some(function (i) { return i.id === 'musicbox'; }) ? 'musicbox' : 'piano', bpm: bpm, key: 0, scale: 'major' };
+    return { kind: 'notes', page: true, len: 8, notes: hm.notes, an: hm.an, shift: hm.shift, start: 0.1, samples: x, sr: sr, grid: 0.5, inst: HB.INSTRUMENTS.some(function (i) { return i.id === 'musicbox'; }) ? 'musicbox' : 'piano', bpm: bpm, key: 0, scale: 'major' };
   };
 
   // ------------------------------------------------------------------ the song as blocks

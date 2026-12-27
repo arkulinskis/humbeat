@@ -10,7 +10,8 @@ class InviteRow(InviteRowTemplate):
 
     def __init__(self, **properties):
         super().__init__(**properties)
-        self.part_label.text = self.item["section"] + (": " + self.item["note"] if self.item.get("note") else "")
+        what = {"harmony": "Harmony, ", "verse": "Their verse, "}.get(self.item.get("kind") or "", "")
+        self.part_label.text = what + self.item["section"] + (": " + self.item["note"] if self.item.get("note") else "")
         self.link_box.text = self.item["url"]
         state.set_control_attr(self.link_box, "readonly", "readonly")
         state.set_control_attr(self.link_box, "aria-label", "Invitation link")

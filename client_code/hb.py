@@ -133,6 +133,16 @@ def duet(doc, key, api, hooks):
     return anvil.js.new(HB.Duet, js(doc), opts)
 
 
+def daily(date):
+    """The loop of that day ('2026-12-26'): {date, genre, name, bpm, key, scale, ask, seconds, doc}, or None if it isn't a date."""
+    return py(HB.dsp.daily(date))
+
+
+def today(back=0):
+    """The visitor's own date, `back` days ago."""
+    return str(HB.dsp.today(back))
+
+
 def preview_genre(gid, on_change=None):
     if on_change is not None:
         return HB.previewGenre(gid, anvil.js.report_exceptions(on_change))

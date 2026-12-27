@@ -164,6 +164,14 @@ body:has(.lpc-root) .ui-main { background: #0B1020; }
 .lpc-root .hb-voice-list dt { font: 400 1.05rem/1.3 var(--lpc-display); color: var(--lpc-text); }
 .lpc-root .hb-voice-list dd { margin: 0; color: var(--lpc-muted); }
 
+.lpc-root .hb-rescue h3 { font-size: 1.2rem; margin: 0 0 12px; }
+.lpc-root .hb-rescue { --c-surface: #131B33; --c-surface-2: #1B2440; --c-ink: #F5F7FF; --c-muted: #AEB9D9; --c-line: #34416B; --c-ink-line: #6E7DA8; --c-brand-fill: #00CCFF; --c-brand-ink: #0B1020; --c-warn: #FFC861; --c-warn-soft: #2F2714; --c-rec: #FF4D8D; --c-sun: #CCFF00; }
+.lpc-root .hb-rescue .anvil-role-btn > button { color: var(--lpc-text); background: transparent; border: 1.5px solid var(--lpc-line); border-radius: 999px; box-shadow: none; }
+.lpc-root .hb-rescue .anvil-role-btn-primary > button { color: var(--lpc-on); background: var(--lpc-primary); border-color: var(--lpc-primary); }
+.lpc-root .hb-rescue .anvil-role-btn > button:disabled { opacity: .45; }
+.lpc-root .hb-out-list { max-width: 900px; }
+.lpc-root .hb-out-list > div { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); }
+
 /* faq */
 .lpc-root .lp-faq { max-width: 860px; margin: 0; display: block; }
 .lpc-root .lp-faq details { border: 0; border-top: 1px solid var(--lpc-line); border-radius: 0; padding: 0; background: none; box-shadow: none; }
@@ -229,7 +237,7 @@ body:has(.lpc-root) .ui-tabbar { background: #1B2440; border-top-color: rgba(174
               <a class="ui-btn primary lg" href="#home">Open your songs <i class="ic ic-arrow"></i></a>
               <a class="ui-btn lg" href="#studio">Back to the studio</a>
             </div>
-            <p class="hb-hero-note">No account needed to try it. Your voice is tuned on your own device.</p>
+            <p class="hb-hero-note">No account needed to try it. No idea yet? Start with <a href="#today">today's loop</a>.</p>
           </div>
         </div>
         <div class="hb-demo" role="group" aria-label="An example song">
@@ -258,23 +266,17 @@ body:has(.lpc-root) .ui-tabbar { background: #1B2440; border-top-color: rgba(174
             </li>
             <li>
               <h3>Sing, hum or beatbox</h3>
-              <p>Record over the song with a count-in and your words on screen. Hum a melody and it becomes notes. Beatbox and it becomes a drum part.</p>
+              <p>Record over the song with a count-in and your words on screen. Hum a melody and it becomes notes. Beatbox, or tap on the table, and it becomes a drum part.</p>
             </li>
             <li>
               <h3>Shape it, then take it with you</h3>
-              <p>Tabs as plain as a word processor's change the sound, the words and the order. Finish with an MP3, a WAV, separate tracks or a link.</p>
+              <p>Drag verses and choruses around like blocks. Change the sound and the words. Finish with an MP3, a WAV, separate tracks or a link.</p>
             </li>
           </ol>
-          <figure class="hb-diagram" aria-label="A hummed line turns into notes, and the notes into any instrument">
-            <svg viewBox="0 0 900 200" role="img" aria-hidden="true">
-              <path class="hd-wave" d="M20 120 C60 40 90 40 120 110 S180 170 210 90 S280 30 310 100 S360 150 380 120"/>
-              <path class="hd-arrow" d="M410 110 h60 m-14 -12 l14 12 l-14 12"/>
-              <rect class="hd-note" x="500" y="96" width="44" height="18"/><rect class="hd-note" x="552" y="76" width="44" height="18"/>
-              <rect class="hd-note" x="604" y="56" width="70" height="18"/><rect class="hd-note" x="682" y="86" width="44" height="18"/>
-              <path class="hd-arrow" d="M740 80 h40 m-14 -12 l14 12 l-14 12"/>
-              <g class="hd-txt hd-inst"><text x="800" y="49">Piano</text><text x="800" y="85">Strings</text><text x="800" y="121">808</text><text x="800" y="157">Guitar</text></g>
-            </svg>
-            <figcaption>What you hum becomes notes in the song's key, and any instrument can play them.</figcaption>
+          <figure class="hb-diagram hb-rescue" anvil:dom-node="demo_after">
+            <h3>Fix a note it got wrong</h3>
+            <anvil-component type="Humbeat.Components.HumRescue" name="rescue"></anvil-component>
+            <figcaption>An example tune this page made up. The pink line is the pitch, the blocks are the notes Humbeat heard, and the ones it had to guess have a dashed edge. Drag a block up or down, or pull its right end.</figcaption>
           </figure>
         </div>
       </section>
@@ -283,7 +285,7 @@ body:has(.lpc-root) .ui-tabbar { background: #1B2440; border-top-color: rgba(174
         <div class="ui-wrap nd-split">
           <div>
             <h2 class="hb-h2">Sing it with a friend, wherever they are</h2>
-            <p class="hb-sub">Send a link. They hear your song in their browser, record their own voice over it and send you the take. You decide whether it goes in.</p>
+            <p class="hb-sub">Send a link. They hear your song in their browser, record their own voice over it and send you the take. Give them a harmony to follow, or leave a verse open for their words. You decide what goes in.</p>
           </div>
           <div class="hb-safe">
             <h3>Your song doesn't get lost</h3>
@@ -329,10 +331,23 @@ body:has(.lpc-root) .ui-tabbar { background: #1B2440; border-top-color: rgba(174
             <p>You sing; Humbeat makes it sound like the record you hear in your head. Every setting runs on your own device, on your own voice.</p>
           </div>
           <dl class="hb-voice-list">
+            <div><dt>Clean-up</dt><dd>Turns down the room between your lines and evens out loud and quiet words. Your recording is always kept as it was.</dd></div>
             <div><dt>Auto-tune</dt><dd>Snaps your pitch to the song's key. Retune speed goes from natural to the instant robotic snap of trap and mumble rap.</dd></div>
             <div><dt>Harmony and choir</dt><dd>A second voice a third or fifth above you, or a three-voice choir, always in the key.</dd></div>
             <div><dt>Character</dt><dd>Chipmunk to giant: move the voice's character without changing the note you sang.</dd></div>
             <div><dt>Double, reverb, echo, grit</dt><dd>Stacked pop vocals, a stadium room, a hopecore wash, a metal scream, an old telephone.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="nd-flow hb-out">
+        <div class="ui-wrap">
+          <h2 class="hb-h2">Ready for wherever it's going</h2>
+          <dl class="hb-voice-list hb-out-list">
+            <div><dt>A reel</dt><dd>Cuts of exactly 15, 30 or 60 seconds that finish on the last chord, not in the middle of a word.</dd></div>
+            <div><dt>Your video</dt><dd>Pick a clip and the beat moves to meet its cuts. The clip never leaves your device.</dd></div>
+            <div><dt>Spotify, SoundCloud, a podcast</dt><dd>The level each one publishes, measured in the finished file. Where a service publishes none, Humbeat says so.</dd></div>
+            <div><dt>Your name on it</dt><dd>You sang it, so <a href="#own">it's yours</a>. A dated certificate keeps what you made and the fingerprint of the file.</dd></div>
           </dl>
         </div>
       </section>
@@ -345,7 +360,7 @@ body:has(.lpc-root) .ui-tabbar { background: #1B2440; border-top-color: rgba(174
           </div>
           <div class="hb-price-one">
             <p class="hb-price-n"><b>$29</b> once, for good</p>
-            <p>When a song is ready to release: 24-bit WAV and best-quality MP3, loudness set for streaming, export of a single part, 50 named versions and 20 open invitations. No subscription.</p>
+            <p>When a song is ready to release: 24-bit WAV and best-quality MP3, loudness for each platform, cuts of 30 and 60 seconds, videos of up to 3 minutes, export of a single part, 50 named versions and 20 open invitations. No subscription.</p>
             <anvil-component type="Button" name="price_button" prop:text="See lifetime access" prop:role='["btn"]'></anvil-component>
           </div>
         </div>
@@ -355,10 +370,11 @@ body:has(.lpc-root) .ui-tabbar { background: #1B2440; border-top-color: rgba(174
         <div class="ui-wrap">
           <h2 class="hb-h2">Straight answers about Humbeat</h2>
           <div class="lp-faq">
-            <details><summary>Is it free?</summary><p>Yes. Making, recording, saving and sharing songs is free, and so are MP3, WAV, separate tracks and MIDI. There are no ads. <span anvil:name="faq_paid">One optional payment of $29 adds files for releasing music: 24-bit, best-quality MP3 and loudness set for streaming.</span> Nothing you made is ever locked.</p></details>
+            <details><summary>Is it free?</summary><p>Yes. Making, recording, saving and sharing songs is free, and so are MP3, WAV, separate tracks and MIDI. There are no ads. <span anvil:name="faq_paid">One optional payment of $29 adds files for releasing music: 24-bit, best-quality MP3, loudness for each platform, and longer cuts and videos.</span> Nothing you made is ever locked.</p></details>
             <details><summary>Do I need to know music?</summary><p>No. A style gives you a finished-sounding song to start from; you change one thing at a time. The <a href="#learn">guide</a> explains tracks, chords, effects and song structure in plain words.</p></details>
             <details><summary>Can I make something that sounds like my favourite artist?</summary><p>You can work in the styles they work in, such as 80s dance pop, Y2K teen pop or storyteller pop. Humbeat gives you drums, bass, chords and a song shape; the melody, the words and the voice are yours. No artist takes part in Humbeat, and it doesn't copy anyone's recordings or voice.</p></details>
             <details><summary>Does it make up vocals for me?</summary><p>No, and on purpose: you sing or hum, and the voice menu shapes it. Nothing is generated.</p></details>
+            <details><summary>Who owns the song?</summary><p>You do. Your friends own their takes, and the starter parts come with the app. <a href="#own">The whole answer</a>, with sources.</p></details>
             <details><summary>Where do my recordings go?</summary><p>As a visitor, only into this browser. With an account, into your songs on our server, so you can open them anywhere and share them. You can delete them any time, and download a backup with every recording inside.</p></details>
             <details><summary>What can I take away?</summary><p>An MP3 or WAV of the whole mix, each track on its own, a MIDI file with every instrument part, and a backup file that opens in Humbeat again.</p></details>
             <details><summary>How does singing with a friend work?</summary><p>In the studio, open Record and choose Sing with me. Your friend opens the link, listens and records without an account; sending the take needs a free one, so you know who sang. They can take a recording back at any time.</p></details>

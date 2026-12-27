@@ -1,0 +1,24 @@
+<anvil-form layout="Humbeat.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="td">
+      <header class="ui-wrap nd-split td-head">
+        <div>
+          <anvil-component type="Label" name="title_label" prop:role='["page-title"]'></anvil-component>
+          <anvil-component type="Label" name="facts_label" prop:role='["td-facts"]'></anvil-component>
+        </div>
+        <div>
+          <anvil-component type="Label" name="ask_label" prop:role='["td-ask"]'></anvil-component>
+          <div class="ui-row">
+            <a class="ui-btn primary lg" anvil:name="start_link" href="#studio">Finish it <i class="ic ic-arrow"></i></a>
+            <anvil-component type="Button" name="play_button" prop:text="Play the loop" prop:role='["btn", "btn-lg", "ic-play"]'></anvil-component>
+          </div>
+        </div>
+      </header>
+      <div class="td-stage"><div class="rel" anvil:dom-node="relief_node"></div></div>
+      <div class="ui-wrap nd-split td-more">
+        <p class="td-same">Everybody who opens this page on the same date starts from the same eight bars. Add one thing of your own, share it, and hear what other people did with it. A new loop starts at midnight where you are.</p>
+        <nav aria-label="The last seven days"><ul class="td-days" anvil:dom-node="days"></ul></nav>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

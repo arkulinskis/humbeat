@@ -13,10 +13,13 @@ FREE = [
     "All 18 styles, every instrument, recording and auto-tune",
     "All your songs saved, shared and sung with friends",
     "MP3, WAV, separate tracks and MIDI",
+    "15 second cuts, videos up to 15 seconds, and certificates",
 ]
 PAID = [
     "24-bit WAV and best-quality MP3 (320 kbps)",
-    "Loudness set for streaming, or loud, without clipping",
+    "Loudness set for Spotify, SoundCloud, podcasts and more",
+    "Cuts of 30 and 60 seconds that end on the last chord",
+    "The song under videos of up to 3 minutes",
     "Export one part of a song on its own",
     "50 named versions per song instead of 5",
     "20 open invitations to sing with you instead of 2",

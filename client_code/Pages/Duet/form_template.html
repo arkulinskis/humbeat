@@ -23,8 +23,14 @@
           </div>
           <p class="du-tip"><i class="ic ic-headphones" aria-hidden="true"></i> Wear headphones, so the music doesn't get into your recording. Four clicks count you in.</p>
           <anvil-component type="Label" name="status_label" prop:role='["st-status"]'></anvil-component>
+          <section class="du-line" anvil:name="line_box" aria-label="The line to sing">
+            <canvas anvil:dom-node="line_node" role="img" aria-label="The harmony to sing, note by note, as the song plays"></canvas>
+            <anvil-component type="CheckBox" name="line_check" prop:text="Play the line on a flute" prop:checked="true"></anvil-component>
+          </section>
           <div class="nd-split du-split">
-            <section aria-label="Words"><div class="st-prompter" anvil:dom-node="prompter_node" aria-live="polite"></div></section>
+            <section aria-label="Words"><div class="st-prompter" anvil:dom-node="prompter_node" aria-live="polite"></div>
+              <label class="ui-field du-words" anvil:name="words_field"><span>Your words for this part</span><anvil-component type="TextArea" name="words_box" prop:placeholder="One line per phrase. They scroll by while you record."></anvil-component></label>
+            </section>
             <section aria-labelledby="du-t">
               <h2 id="du-t" class="du-h">Your takes</h2>
               <anvil-component type="Label" name="takes_label" prop:role='["muted"]' prop:text="Nothing yet. Record as often as you like: nobody hears a take until you send it."></anvil-component>

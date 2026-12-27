@@ -732,7 +732,7 @@ name: Humbeat
 native_deps:
   head_html: |
     <link rel="stylesheet" href="_/theme/nd.css?v=5bbedab50d">
-    <script defer src="_/theme/nd-stage.js?v=001b9dac4b"></script>
+    <script defer src="_/theme/nd-stage.js?v=e8b78da2d2"></script>
     <script src="_/theme/legal-kit.js?v=fd35924e6e"></script>
     <!-- seo:start (APP_MAKER/seo: edit seo/apps/humbeat.json and run seo.py, not here) -->
     <link rel="canonical" href="https://humbeat.arvifun.com/">
@@ -790,18 +790,18 @@ native_deps:
     <!-- Prepsto feedback panel: every "Submit feedback" link and button opens it (it is the only feedback channel). No floating button, no cookies, nothing loads until it is opened. Codes: APP_MAKER/prepsto-links.json -->
     <script src="https://prepsto.com/_/theme/widget.js" data-prepsto="hyng2w2" data-button="false" data-label="Submit feedback" async></script>
     <link rel="stylesheet" href="_/theme/icons.css?v=0be15c12d9">
-    <link rel="stylesheet" href="_/theme/app.css?v=1b3ec778a0">
+    <link rel="stylesheet" href="_/theme/app.css?v=0f56efd4b7">
     <script src="_/theme/app-kit.js?v=367552f827"></script>
     <script src="_/theme/hb-music.js?v=0b302709bf"></script>
     <script src="_/theme/hb-audio.js?v=d1eb4a4e27"></script>
     <script src="_/theme/hb-voice.js?v=75f1e08c7d"></script>
-    <script src="_/theme/hb-dsp.js?v=8ea8943cb7"></script>
+    <script src="_/theme/hb-dsp.js?v=e94a3bfb4e"></script>
     <script src="_/theme/hb-safe.js?v=9cb8750f05"></script>
-    <script src="_/theme/hb-studio.js?v=07da6cdf7a"></script>
-    <script src="_/theme/hb-tools.js?v=d209a1b46f"></script>
+    <script src="_/theme/hb-studio.js?v=4443143f93"></script>
+    <script src="_/theme/hb-tools.js?v=e55e21f970"></script>
     <script src="_/theme/hb-video.js?v=f5fb27d076"></script>
     <script src="_/theme/hb-art.js?v=ad63b9c4ef"></script>
-    <script defer src="_/theme/hb-nd.js?v=59fac994b4"></script>
+    <script defer src="_/theme/hb-nd.js?v=7d3f2265ea"></script>
 package_name: Humbeat
 runtime_options:
   client_version: '3'

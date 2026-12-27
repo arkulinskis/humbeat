@@ -36,7 +36,12 @@ class Landing(LandingTemplate):
     @handle("", "show")
     def form_show(self, **event_args):
         if self.demo is None:
+            hb.HB.whenSeen(self.dom_nodes["demo_after"], anvil.js.report_exceptions(self._rescue))
             self.demo = hb.HB.reliefDemo(self.dom_nodes["demo_node"], {"genre": DEMOS[0], "dark": True, "change": anvil.js.report_exceptions(self._demo_changed)})
+
+    def _rescue(self, *a):
+        """The hum editor with an example tune, worked out only when somebody scrolls that far."""
+        self.rescue.open(lambda canvas, change: anvil.js.new(hb.HB.NoteLine, canvas, hb.HB.exampleHum(), change))
 
     def leave(self):
         if self.demo is not None:

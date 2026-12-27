@@ -92,6 +92,7 @@ class Studio(StudioTemplate):
         self.banner.visible = False
         self.notice_box.visible = False
         self.note: dict = {}
+        self.hello = ""
         self.relief_on = bool(state.store_get("relief", window.innerWidth >= 760))
         self.rel = hb.NULL
         self.status_label.visible = False
@@ -115,6 +116,8 @@ class Studio(StudioTemplate):
             if len(addr) > 1:
                 return self._open_member(addr[1])
             return self._open_guest()
+        if a and a[0] == "today":
+            return self._open_daily(a[1] if len(a) > 1 else hb.today())
         if a:
             return self._open_member(a[0])
         if self.guest:
@@ -128,6 +131,32 @@ class Studio(StudioTemplate):
             router.replace(*addr)
             return self._open_member(addr[1])
         return self._missing("The song couldn't be made.")
+
+    def _open_daily(self, date):
+        """The loop of the day as a song of your own; opening it again finds the one you started."""
+        d = hb.daily(date) if date <= hb.today() else None
+        if d is None:
+            return self._missing("There is no loop for that day yet.")
+        if self.guest:
+            old = songs.guest_doc()
+            if old and old.get("daily") == date:
+                router.replace("studio")
+                return self._open_guest()
+            if old and not confirm("Visitors keep one song in this browser: the loop takes its place. Your song is kept in File > Versions. (Sign up to keep both.)",
+                                   title="Start the loop?", buttons=[("Keep my song open", False), ("Start the loop", True)], role="app-dialog"):
+                router.replace("studio")
+                return self._open_guest()
+        else:
+            mine = [x for x in anvil.server.call("list_songs")["songs"] if x["title"] == d["doc"]["title"]]
+            if mine:
+                router.replace("studio", mine[0]["id"])
+                return self._open_member(mine[0]["id"])
+        addr = songs.new_from(d["doc"], d["genre"])
+        if not addr:
+            return self._missing("The loop couldn't be opened.")
+        self.hello = d["ask"]
+        router.replace(*addr)
+        return self._open_member(addr[1]) if len(addr) > 1 else self._open_guest()
 
     def _open_guest(self):
         doc = songs.guest_doc()
@@ -196,6 +225,8 @@ class Studio(StudioTemplate):
                 self.cmd("markdone", step="out")  # songs shared before the finish line existed
             window.HB_STUDIO = self.st  # tests reach the studio here
             self._show_relief()
+            if self.hello:
+                self.status("Your loop of the day. " + self.hello)
             n = self.song.get("waiting") or 0
             if n:
                 self._status("%s from friends waiting: Record > Sing with me." % state.plural(n, "take"), "ok")
@@ -589,6 +620,42 @@ class Studio(StudioTemplate):
         alert(Hum(page=self, kind=kind), buttons=[], large=True, role="app-dialog")
         self.fresh()
         self.sync()
+
+    def _dialog(self, form, **how):
+        r = alert(form, buttons=[], role="app-dialog", **how)
+        self.fresh()
+        self.sync()
+        return r
+
+    def _still(self):
+        if self.s.get("mode") != "idle":
+            self.cmd("stop")
+
+    def open_taps(self):
+        from ...Dialogs.Taps import Taps
+        if self.st is not None:
+            self._still()
+            self._dialog(Taps(page=self), large=True)
+
+    def open_cut(self):
+        from ...Dialogs.ReelCut import ReelCut
+        if self.st is not None:
+            self._still()
+            self._dialog(ReelCut(page=self))
+
+    def open_video(self):
+        from ...Dialogs.VideoFit import VideoFit
+        if self.st is not None:
+            self._still()
+            self._dialog(VideoFit(page=self), large=True)
+
+    def open_own(self):
+        if self.guest or not self.can_edit or not self.song_id:
+            state.toast("Create a free account and keep this song in it: then it can have a certificate.", "error")
+            return
+        from ...Dialogs.OwnSong import OwnSong
+        self.st.flush()
+        self._dialog(OwnSong(page=self), large=True)
 
     def open_sections(self):
         from ...Dialogs.Sections import Sections

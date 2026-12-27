@@ -1,4 +1,5 @@
 import json
+from time import sleep
 
 import anvil.js
 import anvil.server
@@ -8,6 +9,15 @@ from anvil.js import window
 from ._anvil_designer import SingWithMeTemplate
 from ... import hb, lifetime, router, state
 
+NEW = "+new"
+
+
+KINDS = [("Anything they like", "any"), ("A harmony to my tune", "harmony"), ("Their own verse", "verse")]
+LINES = [("A third above", "third"), ("A fifth above", "fifth"), ("A sixth above", "sixth"), ("A third below", "below")]
+KIND_HINT = {"any": "",
+             "harmony": "Humbeat works out the harmony from your tune. Your friend sees it scroll by, hears it on a flute, and sings along. If you move sections later, make a new link.",
+             "verse": "Your friend writes the words and sings them in that part. The words come to you with the take, under their name."}
+
 
 class SingWithMe(SingWithMeTemplate):
     """Record > Sing with me (Duets.py): make and close invitation links, hear the takes friends sent, add them to the song."""
@@ -15,9 +25,11 @@ class SingWithMe(SingWithMeTemplate):
     def __init__(self, page=None, **properties):
         self.page = page if page is not None else hb.NULL
         super().__init__(**properties)
-        s = self.page.fresh()
-        self.part_drop.items = [("The whole song", "")] + [("Only " + x["name"], x["id"]) for x in s.get("sections") or []]
-        self.part_drop.selected_value = ""
+        self.kind_drop.items = KINDS
+        self.kind_drop.selected_value = "any"
+        self.line_drop.items = LINES
+        self.line_drop.selected_value = "third"
+        self._parts()
         state.set_control_attr(self.note_box, "maxlength", "300")
         self.links_panel.add_event_handler("x-invite", self._invite)
         self.takes_panel.add_event_handler("x-take", self._take)
@@ -40,9 +52,54 @@ class SingWithMe(SingWithMeTemplate):
         self.takes_box.visible = bool(self.takes)
         self.takes_panel.items = [dict(t, playing=t["id"] == self.playing) for t in self.takes]
 
+    def _parts(self):
+        """The places that fit the kind of invitation; an open verse can also be a new one."""
+        kind = self.kind_drop.selected_value
+        secs = self.page.fresh().get("sections") or []
+        named = [(x["name"], x["id"]) for x in secs]
+        if kind == "verse":
+            self.part_drop.items = named + [("A new verse", NEW)]
+            free = [x["id"] for x in secs if x.get("kind") == "verse"][1:]
+            self.part_drop.selected_value = free[0] if free else NEW
+        else:
+            self.part_drop.items = [("The whole song", "")] + [("Only " + n, i) for n, i in named]
+            self.part_drop.selected_value = ""
+        self.line_field.visible = kind == "harmony"
+        self.kind_label.text = KIND_HINT[kind]
+        self.kind_label.visible = bool(KIND_HINT[kind])
+
+    @handle("kind_drop", "change")
+    def kind_drop_change(self, **event_args):
+        self._parts()
+
+    def _new_verse(self):
+        """An empty verse before the ending, saved before the invitation points at it. -> its id"""
+        secs = self.page.fresh().get("sections") or []
+        body = [x["id"] for x in secs if x.get("kind") != "outro"] or [x["id"] for x in secs]
+        sid = json.loads(self.page.cmd("newsection", kind="verse", after=body[-1]) or "{}").get("id")
+        self.page.st.flush()
+        for _ in range(60):
+            if self.page.st.idle():
+                break
+            sleep(0.25)
+        return sid
+
     @handle("make_button", "click")
     def make_button_click(self, **event_args):
-        r = anvil.server.call("create_duet", self.page.song_id, self.part_drop.selected_value or "", self.note_box.text or "")
+        kind, part, guide = self.kind_drop.selected_value, self.part_drop.selected_value or "", None
+        if kind == "harmony":
+            guide = json.loads(self.page.cmd("guide", section=part, kind=self.line_drop.selected_value) or "{}")
+            if not guide.get("ok"):
+                state.toast(guide.get("error") or "There is no tune to make a harmony to yet.", "error")
+                return
+        if part == NEW:
+            part = self._new_verse()
+            if not part:
+                state.toast("The song has no room for another section.", "error")
+                return
+        r = anvil.server.call("create_duet", self.page.song_id, part, self.note_box.text or "", kind, guide)
+        if part and r.get("ok"):
+            self._parts()
         if not r.get("ok"):
             if r.get("full") and lifetime.gate_on() and not lifetime.unlocked():
                 lifetime.offer("More open invitations")

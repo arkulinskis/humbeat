@@ -38,6 +38,15 @@ class Duet(DuetTemplate):
         self.title_label.text = 'Sing on "%s"' % song["title"]
         part = r["section_name"] or "the whole song, or any part you like"
         self.ask_label.text = "%s asks you to sing %s.%s" % (self.by, part, (' "%s"' % r["note"]) if r["note"] else "")
+        self.kind, self.section, self.guide = r.get("kind") or "any", r["section"], r.get("guide") or {}
+        self.line_box.visible = self.kind == "harmony" and bool(self.guide.get("notes"))
+        self.words_field.visible = self.kind == "verse"
+        if self.kind == "harmony":
+            self.ask_label.text = "%s asks you to sing a harmony on %s. Follow the line below.%s" % (self.by, r["section_name"] or "the song", (' "%s"' % r["note"]) if r["note"] else "")
+        elif self.kind == "verse":
+            self.ask_label.text = "%s left %s open for you. Write the words, then sing them.%s" % (self.by, r["section_name"] or "a part", (' "%s"' % r["note"]) if r["note"] else "")
+            state.set_control_attr(self.words_box, "maxlength", "4000")
+            self.words_box.text = state.store_get("duetwords." + self.key, "")
         if r["own"]:
             self.ask_label.text = "This is your own invitation, the way your friend sees it."
         doc = hb.doc_from(song.get("doc"))
@@ -58,6 +67,10 @@ class Duet(DuetTemplate):
             st.prompterOn = True
             st.mountPrompter(self.dom_nodes["prompter_node"])
             st.mountReadout(self.dom_nodes["time_node"], self.dom_nodes["meter_node"])
+            if self.line_box.visible:
+                st.followLine(self.dom_nodes["line_node"], hb.js(self.guide["notes"]))
+            if self.words_box.text:
+                self._words()
             self.rel = hb.HB.relief(self.dom_nodes["relief_node"], st)
             window.HB_STUDIO, window.HB_DUET = st, self.duet
             self._go()
@@ -73,6 +86,20 @@ class Duet(DuetTemplate):
     def _go(self):
         if self.from_drop.selected_value:
             self.duet.st.cmd("section", json.dumps({"id": self.from_drop.selected_value}))
+
+    def _words(self):
+        self.duet.st.cmd("lyrics", json.dumps({"id": self.section, "text": self.words_box.text or ""}))
+        self.duet.st.prompter.draw()
+
+    @handle("words_box", "change")
+    def words_box_change(self, **event_args):
+        state.store_set("duetwords." + self.key, self.words_box.text or "")
+        if self.duet is not None:
+            self._words()
+
+    @handle("line_check", "change")
+    def line_check_change(self, **event_args):
+        self.duet.st.cmd("hearline", json.dumps({"on": bool(self.line_check.checked)}))
 
     @handle("from_drop", "change")
     def from_drop_change(self, **event_args):
@@ -153,14 +180,15 @@ class Duet(DuetTemplate):
             router.remember_after(router.href("duet", self.key))
             router.go("auth", "signup")
             return
-        if not confirm("%s gets this recording and may use it in the song and share it. You can take it back here at any time." % self.by,
+        if not confirm("%s gets this recording%s and may use it in the song and share it. You can take it back here at any time." % (self.by, " and your words" if self.kind == "verse" and (self.words_box.text or "").strip() else ""),
                        title="Send your take?", buttons=[("Not yet", False), ("Send it", True)], role="app-dialog"):
             return
         blob = self.duet.blob(item["id"])
         if not blob:
             state.toast("The recording isn't loaded yet. Try again in a moment.", "error")
             return
-        r = state.call("send_duet_take", self.key, item["id"], anvil.js.to_media(blob), item["total"], item["start"], item["offset"], "")
+        r = state.call("send_duet_take", self.key, item["id"], anvil.js.to_media(blob), item["total"], item["start"], item["offset"], "",
+                       (self.words_box.text or "").strip() if self.kind == "verse" else "")
         if r:
             self.duet.markSent(item["id"])
             state.toast("Sent to %s." % self.by, "ok")

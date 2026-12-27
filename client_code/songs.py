@@ -42,6 +42,11 @@ def new_song(genre, title, empty=False):
     doc = hb.new_doc(genre, title or None, empty)
     if title:
         doc["title"] = title
+    return new_from(doc, genre)
+
+
+def new_from(doc, genre):
+    """A ready song document becomes a new song. -> the address to open, or None (the reason is shown)."""
     if not state.me():
         return ["studio"] if save_guest(json.dumps(doc)) else None
     r = state.call("create_song", doc["title"], genre, json.dumps(doc))
@@ -91,6 +96,8 @@ def open_backup():
     if not text:
         return None
     doc = json.loads(str(text))
+    for meta in (doc.get("takes") or {}).values():
+        meta["from"] = "file"  # certificates (Proofs.py) can't say who made these
     if state.me():
         sid, moved, missed = _move_in(doc, lambda tid: window.HB.backupTakes[tid] if window.HB.backupTakes else None)
         if missed:

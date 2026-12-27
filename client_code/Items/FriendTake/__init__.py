@@ -11,7 +11,9 @@ class FriendTake(FriendTakeTemplate):
         super().__init__(**properties)
         it = self.item
         self.name_label.text = it["by"]
-        self.meta_label.text = " · ".join([b for b in ["%d s" % int(it["seconds"]), state.ago(it["at"]), "in the song" if it["status"] == "used" else "", it.get("note") or ""] if b])
+        self.meta_label.text = " · ".join([b for b in ["%d s" % int(it["seconds"]), state.ago(it["at"]), "in the song" if it["status"] == "used" else "", "with words" if it.get("words") else "", it.get("note") or ""] if b])
+        self.words_label.text = it.get("words") or ""
+        self.words_label.visible = bool(it.get("words"))
         self.hear_button.text = "Stop" if it.get("playing") else "Hear it"
         self.hear_button.role = ["btn", "btn-sm", "ic-stop" if it.get("playing") else "ic-play"]
         self.add_button.text = "Add again" if it["status"] == "used" else "Add to the song"

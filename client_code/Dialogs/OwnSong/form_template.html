@@ -1,0 +1,23 @@
+<div class="ui ow">
+  <h2 class="dlg-h">Own this song</h2>
+  <p class="muted">Make a dated page that says what you made, with the fingerprint of your finished file. It isn't a copyright registration or legal advice. <a href="#own" target="_blank" rel="noopener">What it can and can't do</a></p>
+  <div anvil:name="form_box">
+    <h3>What it will say</h3>
+    <anvil-component type="Label" name="mine_label" prop:role='["ow-list"]'></anvil-component>
+    <anvil-component type="Label" name="others_label" prop:role='["ow-list"]'></anvil-component>
+    <div class="ow-fields">
+      <label class="ui-field"><span>Your name on it</span><anvil-component type="TextBox" name="name_box"></anvil-component></label>
+      <div class="ui-field"><span id="ow-f">The finished file</span>
+        <anvil-component type="Label" name="file_label" prop:role='["ow-file"]'></anvil-component>
+        <anvil-component type="Button" name="file_button" prop:text="Choose a file" prop:role='["btn", "btn-sm", "ic-folder"]'></anvil-component>
+      </div>
+    </div>
+    <p class="ui-hint">The file stays on your device; only its fingerprint and name go on the page. Anyone with the link can read the page, and you can take it down.</p>
+    <anvil-component type="Button" name="make_button" prop:text="Make the certificate" prop:role='["btn", "btn-primary", "ic-shield"]'></anvil-component>
+  </div>
+  <section anvil:name="list_box" aria-labelledby="ow-h">
+    <h3 id="ow-h">Certificates of this song</h3>
+    <anvil-component type="RepeatingPanel" name="proofs_panel" prop:item_template="Humbeat.Items.ProofRow" prop:role='["sw-list"]'></anvil-component>
+  </section>
+  <div class="ui-row end"><anvil-component type="Button" name="done_button" prop:text="Close" prop:role='["btn", "btn-ghost"]'></anvil-component></div>
+</div>

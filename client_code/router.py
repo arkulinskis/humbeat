@@ -21,6 +21,9 @@ PAGES = {
     "learn": (None, "How songs are made"),
     "listen": (None, "Listen"),
     "duet": (None, "Sing with a friend"),
+    "today": (None, "Loop of the day"),
+    "own": (None, "You own your song"),
+    "proof": (None, "Certificate"),
     "profile": ("user", "Your profile"),
     "admin": ("admin", "Admin"),
 }
@@ -56,6 +59,15 @@ def _form(name):
     if name == "duet":
         from .Pages.Duet import Duet
         return Duet
+    if name == "today":
+        from .Pages.Today import Today
+        return Today
+    if name == "own":
+        from .Pages.Own import Own
+        return Own
+    if name == "proof":
+        from .Pages.Proof import Proof
+        return Proof
     if name == "profile":
         from .Pages.Profile import Profile
         return Profile

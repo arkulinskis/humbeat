@@ -1,0 +1,28 @@
+<div class="ui xp rc">
+  <h2 class="dlg-h">15, 30 or 60 seconds</h2>
+  <p class="muted">A cut for a reel or a short, with a real ending: whole bars, then the last chord rings out.</p>
+  <div class="xp-rows">
+    <div class="xp-row"><span class="xp-q" id="rc-l">Length</span>
+      <div class="xp-seg" role="group" aria-labelledby="rc-l">
+        <anvil-component type="Button" name="l_15" prop:text="15 seconds"></anvil-component>
+        <anvil-component type="Button" name="l_30" prop:text="30 seconds"></anvil-component>
+        <anvil-component type="Button" name="l_60" prop:text="60 seconds"></anvil-component>
+      </div></div>
+    <div class="xp-row"><label class="xp-q" for="rc-from">Start at</label>
+      <anvil-component type="DropDown" name="from_drop"></anvil-component></div>
+    <div class="xp-row"><span class="xp-q" id="rc-f">File</span>
+      <div class="xp-seg" role="group" aria-labelledby="rc-f">
+        <anvil-component type="Button" name="f_mp3" prop:text="MP3"></anvil-component>
+        <anvil-component type="Button" name="f_wav" prop:text="WAV"></anvil-component>
+      </div></div>
+    <div class="xp-row"><label class="xp-q" for="rc-loud">Where is it going?</label>
+      <anvil-component type="DropDown" name="loud_drop"></anvil-component></div>
+  </div>
+  <anvil-component type="Label" name="info_label" prop:role='["xp-hint"]'></anvil-component>
+  <a class="xp-src" anvil:name="src_link" href="#own" target="_blank" rel="noopener">Read it on their page</a>
+  <div class="ui-row end">
+    <anvil-component type="Button" name="cancel_button" prop:text="Close" prop:role='["btn", "btn-ghost"]'></anvil-component>
+    <anvil-component type="Button" name="listen_button" prop:text="Listen" prop:role='["btn", "ic-play"]'></anvil-component>
+    <anvil-component type="Button" name="go_button" prop:text="Download" prop:role='["btn", "btn-primary", "ic-download"]'></anvil-component>
+  </div>
+</div>

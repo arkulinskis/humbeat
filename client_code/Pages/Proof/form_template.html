@@ -1,0 +1,30 @@
+<anvil-form layout="Humbeat.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap pr">
+      <article class="pr-sheet" anvil:name="sheet">
+        <anvil-component type="Label" name="title_label" prop:role='["page-title"]'></anvil-component>
+        <anvil-component type="Label" name="by_label" prop:role='["pr-by"]'></anvil-component>
+        <dl class="pr-facts">
+          <div><dt>Recorded here on</dt><dd><anvil-component type="Label" name="at_label" prop:role='["pr-at"]'></anvil-component></dd></div>
+          <div><dt>What they made</dt><dd><anvil-component type="Label" name="mine_label" prop:role='["ow-list"]'></anvil-component></dd></div>
+          <div anvil:name="others_box"><dt>What others made</dt><dd><anvil-component type="Label" name="others_label" prop:role='["ow-list"]'></anvil-component></dd></div>
+          <div><dt>What came with the app</dt><dd><anvil-component type="Label" name="app_label" prop:role='["ow-list"]'></anvil-component></dd></div>
+          <div><dt>The finished file</dt><dd><anvil-component type="Label" name="file_label" prop:role='["ow-list"]'></anvil-component><anvil-component type="Label" name="sha_label" prop:role='["pr-sha"]'></anvil-component></dd></div>
+        </dl>
+        <p class="pr-not">Humbeat wrote the date from its own clock and the facts from the song as it was saved that day. The name was typed by the song's owner and Humbeat didn't check it. This page is a record, not a copyright registration, and it doesn't decide who owns what. <a href="#own">What a record like this can do</a></p>
+        <div class="ui-row pr-acts">
+          <anvil-component type="Button" name="check_button" prop:text="Check a file against it" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component>
+          <anvil-component type="Button" name="print_button" prop:text="Print or save as PDF" prop:role='["btn", "ic-print"]'></anvil-component>
+        </div>
+        <anvil-component type="Label" name="result_label" prop:role='["pr-result"]'></anvil-component>
+        <p class="ui-hint pr-acts">The file you check stays on your device.</p>
+      </article>
+      <div class="ui-empty" anvil:name="missing">
+        <i class="ic ic-shield"></i>
+        <h1>No certificate here</h1>
+        <anvil-component type="Label" name="missing_label" prop:role='["muted"]'></anvil-component>
+        <p><a class="ui-btn primary" href="#own">About certificates</a></p>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

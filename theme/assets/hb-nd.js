@@ -252,13 +252,13 @@
   };
 
   // the example on the front page: a style's own starter song, clearly labelled, with its own player
-  HB.reliefDemo = function (el, o) {
+  HB.reliefDemo = function (el, o, change) {   // o.doc: this song instead of a style's own
     var d = { st: null, rel: null, genre: '' }, player = null;
     d.set = function (genre, play) {
       if (HB.endPreview) HB.endPreview();
       if (player) { d.rel.dispose(); player.destroy(); }
       d.genre = genre;
-      player = new HB.Player(HB.Doc.fromRecipe(genre, { seed: 4, title: 'Example' }), { keys: false, change: function (s) { if (o.change) o.change(s); } });
+      player = new HB.Player(o.doc ? JSON.parse(JSON.stringify(o.doc)) : HB.Doc.fromRecipe(genre, { seed: 4, title: 'Example' }), { keys: false, change: function (s) { if (change || o.change) (change || o.change)(s); } });
       d.st = player.st; d.rel = HB.relief(el, player.st, { dark: o.dark, sway: true, onSeek: function (b) { if (HB.endPreview) HB.endPreview(); player.st.pos = b; if (player.st.mode === 'play') player.st.seek(b); else player.st.play(b); } });
       if (!play) return;
       A.unlock(); var mine = player, t0 = Date.now();   // the picture first, then the sound: nothing heavy happens while it plays

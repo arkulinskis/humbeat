@@ -30,8 +30,9 @@ class Taps(TapsTemplate):
         self.tidy = 0.8
         self.replace_button.visible = (page.s.get("track") or {}).get("kind") == "drums"
         state.live(self.teach_label)
-        for lane in NAMES:
-            self.dom_nodes["p_" + lane].addEventListener("pointerdown", anvil.js.report_exceptions(self._pad))
+        self.pad_nodes = {"kick": self.dom_nodes["p_kick"], "snare": self.dom_nodes["p_snare"], "hat": self.dom_nodes["p_hat"]}
+        for node in self.pad_nodes.values():
+            node.addEventListener("pointerdown", anvil.js.report_exceptions(self._pad))
         self._key = anvil.js.report_exceptions(self._on_key)
         self._step("start")
 
@@ -130,8 +131,8 @@ class Taps(TapsTemplate):
         if lane and self.step_rec.visible and not self.mic and not event.repeat:
             event.preventDefault()
             self.taps.hit(lane, self.kit_drop.selected_value, event.timeStamp)
-            self.dom_nodes["p_" + lane].classList.add("hit")
-            window.setTimeout(lambda: self.dom_nodes["p_" + lane].classList.remove("hit"), 90)
+            self.pad_nodes[lane].classList.add("hit")
+            window.setTimeout(lambda: self.pad_nodes[lane].classList.remove("hit"), 90)
 
     @handle("tick", "tick")
     def tick_tick(self, **event_args):

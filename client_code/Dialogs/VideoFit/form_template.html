@@ -1,0 +1,31 @@
+<div class="ui vf">
+  <h2 class="dlg-h">Fit the song to a video</h2>
+  <p class="muted">Pick a clip. Humbeat finds its cuts, moves the beat to meet them, and ends the song with the picture. The clip stays on this device.</p>
+  <div class="vf-empty" anvil:name="empty_box">
+    <anvil-component type="Button" name="pick_button" prop:text="Choose a clip" prop:role='["btn", "btn-primary", "btn-lg", "ic-camera"]'></anvil-component>
+    <p class="ui-hint">MP4 or MOV, 3 seconds to 3 minutes. It works in the current Chrome, Edge, Safari and Firefox, as long as your browser can play the clip.</p>
+  </div>
+  <div anvil:name="work_box">
+    <div class="vf-stage"><video class="vf-video" anvil:dom-node="video" playsinline muted preload="auto" aria-label="Your clip"></video></div>
+    <div class="vf-strip" anvil:dom-node="strip" role="group" aria-label="The cuts in your clip. Left and right move one, Delete removes it."></div>
+    <div class="ui-row vf-bar">
+      <anvil-component type="Button" name="play_button" prop:text="Play with the song" prop:role='["btn", "btn-primary", "ic-play"]'></anvil-component>
+      <anvil-component type="Button" name="add_button" prop:text="Add a cut here" prop:role='["btn", "ic-plus"]'></anvil-component>
+      <anvil-component type="Button" name="drop_button" prop:text="Remove this cut" prop:role='["btn", "btn-ghost", "ic-trash"]'></anvil-component>
+      <anvil-component type="Button" name="other_button" prop:text="Another clip" prop:role='["btn", "btn-ghost", "ic-camera"]'></anvil-component>
+    </div>
+    <anvil-component type="Label" name="say_label" prop:role='["vf-say"]'></anvil-component>
+    <div class="vf-opts">
+      <label class="ui-field"><span>Start the song at</span><anvil-component type="DropDown" name="from_drop"></anvil-component></label>
+      <label class="ui-field"><span>Where is it going?</span><anvil-component type="DropDown" name="loud_drop"></anvil-component></label>
+      <anvil-component type="CheckBox" name="stretch_box" prop:text="Let the tempo bend a little, so more cuts land on a beat" prop:checked="true"></anvil-component>
+    </div>
+    <anvil-component type="Label" name="keep_label" prop:role='["ui-hint-l"]'></anvil-component>
+  </div>
+  <anvil-component type="Label" name="error_label" prop:role='["msg-error"]'></anvil-component>
+  <div class="ui-row end">
+    <anvil-component type="Button" name="cancel_button" prop:text="Close" prop:role='["btn", "btn-ghost"]'></anvil-component>
+    <anvil-component type="Button" name="times_button" prop:text="Copy the beat times" prop:role='["btn", "ic-copy"]'></anvil-component>
+    <anvil-component type="Button" name="save_button" prop:text="Download the video" prop:role='["btn", "btn-primary", "ic-download"]'></anvil-component>
+  </div>
+</div>

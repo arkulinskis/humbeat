@@ -8,7 +8,7 @@ from ... import hb, rb, state
 
 
 class FileTab(FileTabTemplate):
-    """File: new, your songs, a copy, share, export, clean up, delete."""
+    """File: new, your songs, a copy, share, certificate, export (file, short cut, video), clean up, delete."""
 
     def __init__(self, page=None, **properties):
         self.page = page if page is not None else hb.NULL
@@ -43,6 +43,18 @@ class FileTab(FileTabTemplate):
     @handle("export_button", "click")
     def export_button_click(self, **event_args):
         self.page.open_export()
+
+    @handle("cut_button", "click")
+    def cut_button_click(self, **event_args):
+        self.page.open_cut()
+
+    @handle("video_button", "click")
+    def video_button_click(self, **event_args):
+        self.page.open_video()
+
+    @handle("own_button", "click")
+    def own_button_click(self, **event_args):
+        self.page.open_own()
 
     @handle("versions_button", "click")
     def versions_button_click(self, **event_args):

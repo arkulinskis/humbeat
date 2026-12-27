@@ -8,10 +8,13 @@
   <section aria-labelledby="sw-n">
     <h3 id="sw-n">Invite someone</h3>
     <div class="sw-new">
-      <label class="ui-field"><span>What should they sing?</span><anvil-component type="DropDown" name="part_drop"></anvil-component></label>
+      <label class="ui-field"><span>What should they sing?</span><anvil-component type="DropDown" name="kind_drop"></anvil-component></label>
+      <label class="ui-field"><span>Where</span><anvil-component type="DropDown" name="part_drop"></anvil-component></label>
+      <label class="ui-field" anvil:name="line_field"><span>The harmony</span><anvil-component type="DropDown" name="line_drop"></anvil-component></label>
       <label class="ui-field"><span>A note for them <em>(optional)</em></span><anvil-component type="TextBox" name="note_box" prop:placeholder="Try a high harmony here"></anvil-component></label>
       <anvil-component type="Button" name="make_button" prop:text="Make a link" prop:role='["btn", "btn-primary", "ic-link"]'></anvil-component>
     </div>
+    <anvil-component type="Label" name="kind_label" prop:role='["ui-hint-l"]'></anvil-component>
     <p class="ui-hint">Anyone with the link hears the song as it is now, your recordings and words included. Close the link whenever you like.</p>
     <anvil-component type="RepeatingPanel" name="links_panel" prop:item_template="Humbeat.Items.InviteRow" prop:role='["sw-list"]'></anvil-component>
   </section>

@@ -47,11 +47,14 @@ def facts(song, me):
     clips = [c for c in doc.get("clips") or [] if isinstance(c, dict)]
     used = {c.get("take") for c in clips if c.get("take")}
     marks: dict = doc["takes"] if isinstance(doc.get("takes"), dict) else {}
-    own, filed, others = {"takes": 0, "seconds": 0.0, "first": "", "last": ""}, 0, {}
+    own: dict = {"takes": 0, "seconds": 0.0, "first": "", "last": ""}
+    others: dict = {}
+    filed = 0
     for r in app_tables.takes.search(tables.order_by("created", ascending=True), song=song):
         if r["take_id"] not in used:
             continue
-        mark = marks.get(r["take_id"]) if isinstance(marks.get(r["take_id"]), dict) else {}
+        found = marks.get(r["take_id"])
+        mark: dict = found if isinstance(found, dict) else {}
         if r["owner"] is not None and r["owner"] != me:
             who = C.public_name(r["owner"], "A friend")
             o = others.setdefault(who, {"name": who, "takes": 0, "seconds": 0.0})

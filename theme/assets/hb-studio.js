@@ -115,6 +115,7 @@
     if (st.saves || st.opts.guard) st.guard();
   }
   HB.Studio = Studio;
+  HB.util = { el: el, clamp: clamp, css: css, dpr: dpr, fmtTime: fmtTime, download: download, safeName: safeName };
   var S = Studio.prototype;
 
   S.normalize = function () {
@@ -326,7 +327,7 @@
       section: { id: section.id, name: section.name, kind: section.kind, bars: section.bars, trans: section.trans || 'none',
         index: d.sections.indexOf(section), prog: HB.Doc.progression(d, section.kind) },
       sections: d.sections.map(function (s) { return { id: s.id, name: s.name, kind: s.kind, bars: s.bars, trans: s.trans || 'none', words: (d.lyrics[s.id] || '').length }; }),
-      takes: Object.keys(d.takes).length, finish: st.finish(), measuring: !!st.measuring
+      rawVoice: !!st.rawVoice, takes: Object.keys(d.takes).length, finish: st.finish(), measuring: !!st.measuring
     });
   };
 
@@ -384,7 +385,7 @@
     var p = this.processed[key];
     return p ? p : null;
   };
-  S.voiceHash = function (track) { var v = track.voice || {}; return [v.tune, v.speed, v.pitch, v.character, v.harmony, v.double, v.robot, this.doc.key, this.doc.scale].join(','); };
+  S.voiceHash = function (track) { var v = track.voice || {}; return [v.tune, v.speed, v.pitch, v.character, v.harmony, v.double, v.robot, this.doc.key, this.doc.scale, this.rawVoice ? 0 : v.clean || 0, this.rawVoice ? 0 : v.even || 0].join(','); };
   // make sure every recording used by the song is processed with its track's voice settings (before playing)
   S.prepareVoices = function () {
     var st = this, d = st.doc, todo = [];
@@ -399,13 +400,20 @@
     todo.forEach(function (key) {
       var parts = key.split('|'), take = st.takes[parts[0]];
       var tr = d.tracks.filter(function (t) { return t.kind === 'voice' && st.voiceHash(t) === parts[1]; })[0];
-      var out = V.process(take.samples, take.sr, tr.voice, d.key, d.scale, take.an);
+      var out = V.process(st.cleaned(take, tr.voice), take.sr, tr.voice, d.key, d.scale, take.an);
       take.an = out.an || take.an;
       var buf = ctx.createBuffer(2, out.left.length, take.sr);
       buf.copyToChannel(out.left, 0); buf.copyToChannel(out.right, 1);
       st.processed[key] = buf;
     });
     return Date.now() - t0;
+  };
+  // the take after the clean-up (a copy, kept until the setting changes; the recording itself stays as it was sung)
+  S.cleaned = function (take, v) {
+    if (this.rawVoice || !(v.clean || v.even)) return take.samples;
+    var k = (v.clean || 0) + ',' + (v.even || 0);
+    if (!take.cl || take.cl.k !== k) take.cl = { k: k, x: HB.dsp.clean(take.samples, take.sr, { noise: v.clean, even: v.even }) };
+    return take.cl.x;
   };
   S.play = function (from) {
     var st = this;
@@ -418,7 +426,7 @@
     st.changed(false);
   };
   S.stop = function () {
-    var st = this, wasRec = st.mode === 'rec' || st.mode === 'hum' || st.mode === 'beatbox';
+    var st = this, wasRec = !!st._rec;
     if (A.playing()) st.pos = Math.max(0, A.position());
     A.stop();
     if (wasRec) st.finishRecording();
@@ -474,9 +482,10 @@
     var st = this, rec = st._rec; st._rec = null;
     if (!rec) return;
     V.onChunk = null;
+    if (rec.kind === 'pads') { st._hum = { kind: 'tap', pads: rec.pads, beat0: rec.beat0, from: rec.from, track: rec.track }; if (st.hooks.recorded) st.hooks.recorded('tap'); return; }
     var raw = V.stopRecording();
     if (st._autoPrompter) { st.showPrompter(false); st._autoPrompter = false; }
-    if (rec.kind === 'hum' || rec.kind === 'beatbox') { st._hum = { kind: rec.kind, raw: raw, beat0: rec.beat0, from: rec.from, track: rec.track }; if (st.hooks.recorded) st.hooks.recorded(rec.kind); return; }
+    if (rec.kind !== 'voice') { st._hum = { kind: rec.kind, raw: raw, beat0: rec.beat0, from: rec.from, track: rec.track }; if (st.hooks.recorded) st.hooks.recorded(rec.kind); return; }
     var store = V.toStorageRate(raw.samples, raw.sr);
     st.addTake(store, Math.max(0, rec.beat0 - raw.t0 + st.micLag()), rec.from, rec.track, rec.journal);
   };
@@ -569,7 +578,8 @@
   S.humStop = function () { this.stop(); return !!this._hum; };
   S.humResult = function (o) {  // o: {grid, snap, inst}
     var st = this, h = st._hum; if (!h) return JSON.stringify({ ok: false });
-    var start = Math.max(0, h.beat0 - h.raw.t0);
+    if (h.kind === 'tap') return JSON.stringify(st.tapResult(o));
+    var start = Math.max(0, h.beat0 - h.raw.t0 + st.micLag());
     if (h.kind === 'beatbox') {
       var bb = V.beatboxToDrums(h.raw.samples, h.raw.sr, { bpm: st.doc.bpm, start: start, grid: o.grid || 0.25 });
       st._humOut = { kind: 'drums', len: Math.max(4, Math.min(32, bb.beats)), hits: bb.hits };
@@ -577,13 +587,14 @@
         snares: bb.hits.filter(function (x) { return x.lane === 'snare'; }).length, hats: bb.hits.filter(function (x) { return x.lane === 'hat'; }).length });
     }
     var inst = HB.inst(o.inst || 'piano');
-    var hm = V.humToNotes(h.raw.samples, h.raw.sr, { bpm: st.doc.bpm, start: start, grid: o.grid || 0.25, snap: o.snap !== false, key: st.doc.key, scale: st.doc.scale, range: inst.range });
+    var hm = V.humToNotes(h.raw.samples, h.raw.sr, { bpm: st.doc.bpm, start: start, grid: o.grid || 0.25, snap: o.snap !== false, key: st.doc.key, scale: st.doc.scale, range: inst.range, detail: true });
+    HB.dsp.doubts(hm.notes);
     var beats = Math.max(4, Math.ceil(hm.beats / 4) * 4);
-    st._humOut = { kind: 'notes', len: Math.min(64, beats), notes: hm.notes.filter(function (n) { return n.t < 64; }) };
-    return JSON.stringify({ ok: true, kind: 'hum', count: hm.notes.length, beats: st._humOut.len, keyName: hm.keyName, songKey: T.pcName(st.doc.key) + ' ' + st.doc.scale,
+    st._humOut = { kind: 'notes', len: Math.min(64, beats), notes: hm.notes.filter(function (n) { return n.t < 64; }), an: hm.an, shift: hm.shift, start: start, samples: h.raw.samples, sr: h.raw.sr, grid: o.grid || 0.25, inst: o.inst || 'piano', bpm: st.doc.bpm, key: st.doc.key, scale: st.doc.scale };
+    return JSON.stringify({ ok: true, kind: 'hum', count: hm.notes.length, guessed: hm.notes.filter(function (n) { return n.why.length; }).length, beats: st._humOut.len, keyName: hm.keyName, songKey: T.pcName(st.doc.key) + ' ' + st.doc.scale,
       names: hm.notes.slice(0, 12).map(function (n) { return T.name(n.p); }) });
   };
-  S.humPreview = function (canvas, instId) {  // draw (and play) what was heard
+  S.humPreview = function (canvas, instId) {  // draw (and play) what was heard as drums (hums: HB.NoteLine)
     var p = this._humOut; if (!p) return;
     var w = canvas.clientWidth || 520, h = canvas.clientHeight || 120, c = dpr(canvas, w, h);
     c.clearRect(0, 0, w, h);
@@ -613,14 +624,16 @@
     st.mutate(function () {
       var tr = o.mode === 'replace' ? st.selTrack() : null;
       if (!tr || tr.kind !== (p.kind === 'drums' ? 'drums' : 'notes')) {
-        tr = st.addTrack(p.kind === 'drums' ? 'drums' : 'notes', o.inst, true, p.kind === 'drums' ? 'Beatbox drums' : 'Hummed ' + HB.inst(o.inst).name.toLowerCase());
+        tr = st.addTrack(p.kind === 'drums' ? 'drums' : 'notes', o.inst, true, p.kind === 'drums' ? (h.kind === 'tap' ? 'Tapped drums' : 'Beatbox drums') : 'Hummed ' + HB.inst(o.inst).name.toLowerCase());
         tr.role = p.kind === 'drums' ? 'drums' : 'melody';
       } else tr.inst = o.inst || tr.inst;
       st.markDone('hum', true);
-      var pid = HB.uid('p'); st.doc.patterns[pid] = { kind: p.kind, len: p.len, notes: p.notes, hits: p.hits, name: p.kind === 'drums' ? 'Beatbox' : 'Hummed melody' };
+      var pid = HB.uid('p'); st.doc.patterns[pid] = { kind: p.kind, len: p.len, notes: (p.notes || []).map(function (n) { return { t: n.t, d: n.d, p: n.p, v: n.v }; }), hits: (p.hits || []).map(function (x) { return { t: x.t, lane: x.lane, v: x.v }; }), name: p.kind === 'drums' ? (h.kind === 'tap' ? 'Tapped beat' : 'Beatbox') : 'Hummed melody' };
       if (p.kind === 'drums') delete st.doc.patterns[pid].notes; else delete st.doc.patterns[pid].hits;
-      if (o.mode === 'replace') st.doc.clips = st.doc.clips.filter(function (c) { return !(c.track === tr.id && c.start < h.from + p.len && c.start + c.len > h.from); });
-      var c = { id: HB.uid('c'), track: tr.id, start: h.from, len: Math.min(p.len, st.len() - h.from), pat: pid };
+      var room = p.len, sec = HB.Doc.sectionAt(st.doc, h.from);   // a short beat is repeated until the section ends
+      if (p.kind === 'drums' && sec && o.repeat !== false) room = Math.max(p.len, sec.start + sec.s.bars * 4 - h.from);
+      if (o.mode === 'replace') st.doc.clips = st.doc.clips.filter(function (c) { return !(c.track === tr.id && c.start < h.from + room && c.start + c.len > h.from); });
+      var c = { id: HB.uid('c'), track: tr.id, start: h.from, len: Math.min(room, st.len() - h.from), pat: pid };
       st.doc.clips.push(c); st.sel.track = tr.id; st.sel.clip = c.id;
     });
     st._hum = null; st._humOut = null;
@@ -811,47 +824,52 @@
       if (props.kind !== undefined && HB.SECTION_NAMES[props.kind]) s.kind = props.kind;
     }, props.bars !== undefined ? null : 'sec' + id);
   };
+  // Every change of order goes through HB.dsp.arrange (hb-dsp.js): clips and recordings go with their section, a recording
+  // over two sections is cut in the nearest pause, and one undo step brings everything back.
+  S.voicesOf = function () {
+    var st = this;
+    return function (c) { var t = st.takes[c.take]; if (!t || !t.samples) return null; if (!t.vo) t.vo = HB.dsp.voiced(t.samples, t.sr); return t.vo; };
+  };
+  S.arrangeSections = function (order, sel) {
+    var st = this;
+    if (st.mode === 'play') st.stop();
+    st.mutate(function () { HB.dsp.arrange(st.doc, order, st.voicesOf()); st.gcPatterns(); st.sel.section = sel || null; if (!st.clipById(st.sel.clip)) st.sel.clip = null; });
+    st.pos = clamp(st.pos, 0, Math.max(0, st.len() - 4));
+  };
+  S.freshName = function (kind) {
+    var base = HB.SECTION_NAMES[kind], names = {}, n = 2; this.doc.sections.forEach(function (s) { names[s.name] = 1; });
+    if (!names[base]) return base; while (names[base + ' ' + n]) n++; return base + ' ' + n;
+  };
   S.addSection = function (kind, afterId) {
-    var st = this, d = st.doc;
+    var st = this, d = st.doc; if (!HB.SECTION_NAMES[kind] || d.sections.length >= 60) return null;
+    var idx = afterId ? d.sections.map(function (s) { return s.id; }).indexOf(afterId) : d.sections.length - 1, model = null, id = HB.uid('s');
+    d.sections.forEach(function (s) { if (s.kind === kind) model = s; });
+    // a new section plays like the last one of its kind (clips linked to the same parts), without its recordings or words
+    var s = { id: id, kind: kind, name: st.freshName(kind), bars: model ? model.bars : (kind === 'intro' || kind === 'outro' || kind === 'pre' || kind === 'break' ? 4 : 8), trans: 'none' };
+    var order = d.sections.map(function (x) { return { id: x.id }; }); order.splice(idx + 1, 0, { add: s });
     st.mutate(function () {
-      var idx = afterId ? d.sections.map(function (s) { return s.id; }).indexOf(afterId) : d.sections.length - 1;
-      var at = 0; for (var i = 0; i <= idx; i++) at += d.sections[i].bars * 4;
-      var model = null; d.sections.forEach(function (s) { if (s.kind === kind) model = s; });
-      var bars = model ? model.bars : (kind === 'intro' || kind === 'outro' || kind === 'pre' ? 4 : 8);
-      var n = d.sections.filter(function (s) { return s.kind === kind; }).length;
-      var s = { id: HB.uid('s'), kind: kind, name: HB.SECTION_NAMES[kind] + (n ? ' ' + (n + 1) : ''), bars: bars, trans: 'none' };
-      d.clips.forEach(function (c) { if (c.start >= at - 1e-9) c.start += bars * 4; });
-      // fill the new section like the last section of the same kind (clips linked to the same parts)
+      HB.dsp.arrange(d, order, st.voicesOf());
       if (model) {
-        var ms = HB.Doc.sectionStart(d, model.id);
-        if (ms >= at) ms += bars * 4;
-        d.clips.filter(function (c) { return c.start >= ms && c.start < ms + model.bars * 4 && c.pat; }).forEach(function (c) {
-          var copy = HB.clone(c); copy.id = HB.uid('c'); copy.start = at + (c.start - ms); d.clips.push(copy);
-        });
+        var ms = HB.Doc.sectionStart(d, model.id), at = HB.Doc.sectionStart(d, id), end = ms + model.bars * 4;
+        d.clips.filter(function (c) { return c.pat && c.start >= ms && c.start < end; }).forEach(function (c) { var n = HB.clone(c); n.id = HB.uid('c'); n.start = at + c.start - ms; n.len = Math.min(c.len, end - c.start); d.clips.push(n); });
       }
-      d.sections.splice(idx + 1, 0, s);
-      st.sel.section = s.id;
+      st.sel.section = id;
     });
+    return id;
   };
   S.removeSection = function (id) {
-    var st = this, d = st.doc; if (d.sections.length <= 1) return;
-    st.mutate(function () {
-      var start = st.sectionStart(id), s = d.sections.filter(function (x) { return x.id === id; })[0], L = s.bars * 4;
-      d.clips = d.clips.filter(function (c) { return !(c.start >= start && c.start < start + L); });
-      d.clips.forEach(function (c) { if (c.start >= start + L) c.start -= L; else if (c.start + c.len > start) c.len = Math.max(1, start - c.start); });
-      d.sections = d.sections.filter(function (x) { return x.id !== id; });
-      delete d.lyrics[id];
-      st.gcPatterns(); st.sel.section = null;
-    });
+    var d = this.doc; if (d.sections.length <= 1) return;
+    this.arrangeSections(d.sections.filter(function (s) { return s.id !== id; }).map(function (s) { return { id: s.id }; }));
   };
-  S.moveSection = function (id, dir) {
-    var st = this, d = st.doc, i = d.sections.map(function (s) { return s.id; }).indexOf(id), j = i + dir;
-    if (i < 0 || j < 0 || j >= d.sections.length) return;
-    st.mutate(function () {
-      var a = d.sections[Math.min(i, j)], b = d.sections[Math.max(i, j)], sa = st.sectionStart(a.id), sb = sa + a.bars * 4, eb = sb + b.bars * 4;
-      d.clips.forEach(function (c) { if (c.start >= sa && c.start < sb) c.start += b.bars * 4; else if (c.start >= sb && c.start < eb) c.start -= a.bars * 4; });
-      d.sections.splice(Math.min(i, j), 2, b, a);
-    });
+  S.moveSection = function (id, dir) { var i = this.doc.sections.map(function (s) { return s.id; }).indexOf(id); if (i >= 0) this.placeSection(id, i + dir); };
+  S.placeSection = function (id, to) {   // to: its new place in the row
+    var ids = this.doc.sections.map(function (s) { return s.id; }), i = ids.indexOf(id); if (i < 0 || to < 0 || to >= ids.length || to === i) return;
+    ids.splice(i, 1); ids.splice(to, 0, id); this.arrangeSections(ids.map(function (x) { return { id: x }; }), id);
+  };
+  S.copySection = function (id) {
+    var st = this, d = st.doc, src = d.sections.filter(function (s) { return s.id === id; })[0]; if (!src || d.sections.length >= 60) return null;
+    var nid = HB.uid('s'), order = []; d.sections.forEach(function (s) { order.push({ id: s.id }); if (s.id === id) order.push({ id: id, copy: true, newId: nid, name: st.freshName(s.kind) }); });
+    st.arrangeSections(order, nid); return nid;
   };
   S.setLyrics = function (sid, text) { var st = this; st.mutate(function () { if (text) st.doc.lyrics[sid] = String(text).slice(0, 4000); else delete st.doc.lyrics[sid]; }, 'ly' + sid); };
 
@@ -924,31 +942,53 @@
     }, function (e) { st.setStatus('The stems could not be made: ' + e, 'error'); throw e; });
   };
 
-  // The export dialog: o = {format: 'mp3' | 'wav16' | 'wav24', kbps, target (LUFS) or 0, section: id or ''}
+  // One job for hb-export-worker.js. ch: [left, right] -> Promise({data, info})
+  function encode(st, ch, sr, o) {
+    return new Promise(function (res, rej) {
+      var w = new Worker(HB.assetBase + 'hb-export-worker.js?v=2');
+      w.onerror = function (e) { w.terminate(); rej(new Error(e.message || 'the encoder did not start')); };
+      w.onmessage = function (e) {
+        if (e.data.step) { st.setStatus(e.data.step); return; }
+        w.terminate(); if (e.data.error) rej(new Error(e.data.error)); else res({ data: e.data.done, info: e.data.info });
+      };
+      w.postMessage(Object.assign({ ch: ch, sr: sr }, o));
+    });
+  }
+  HB.encode = encode;
+  // Sound into a finished file, measured in the file itself. With a target loudness, an MP3 (which can overshoot when it is
+  // decoded) is opened again, and made once more with lower peaks if they went over. o: {format, kbps, target, ceil}
+  S.makeFile = function (ch, sr, o) {
+    var st = this, mp3 = o.format === 'mp3', goal = o.ceil === undefined ? -1 : o.ceil, dec = null, tries = 0;
+    var job = function (top) { return encode(st, ch, sr, { format: o.format, kbps: o.kbps || 192, target: o.target || 0, ceil: top }); };
+    var check = function (r, top) {
+      if (!o.target) return r;
+      if (!dec) { var OC = root.OfflineAudioContext || root.webkitOfflineAudioContext; dec = new OC(2, 1, sr); }
+      return dec.decodeAudioData(r.data.slice(0)).then(function (b) {
+        return encode(st, [b.getChannelData(0).slice(), b.getChannelData(b.numberOfChannels > 1 ? 1 : 0).slice()], b.sampleRate, { measure: true });
+      }).then(function (m) {
+        r.info.after = m.info.after; r.info.peak = m.info.peak;
+        if (mp3 && m.info.peak > goal + 0.02 && tries++ < 3) { var lower = top - (m.info.peak - goal) - 0.1; st.setStatus('Taking the peaks down a little...'); return job(lower).then(function (r2) { r2.info.before = r.info.before; return check(r2, lower); }); }
+        return r;
+      });
+    };
+    return job(goal).then(function (r) { return check(r, goal); }).then(function (r) { r.blob = new Blob([r.data], { type: mp3 ? 'audio/mpeg' : 'audio/wav' }); return r; });
+  };
+  S.fileLine = function (r, mp3, seconds) {
+    return (mp3 ? 'MP3' : 'WAV') + ' downloading: ' + fmtTime(seconds) + ', ' + (r.blob.size / 1048576).toFixed(1) + ' MB' + (isFinite(r.info.after) ? '. Measured in the file: ' + r.info.after.toFixed(1) + ' LUFS, true peak ' + r.info.peak.toFixed(1) + ' dBTP (your mix was ' + r.info.before.toFixed(1) + ' LUFS)' : '') + '.';
+  };
+  // The export dialog: o = {format: 'mp3' | 'wav16' | 'wav24', kbps, target (LUFS) or 0, ceil (dBTP), section: id or ''}
   S.exportSong = function (o) {
     var st = this, d = st.doc, from = 0, to = st.len(), sec = null;
     if (st._exporting) return Promise.resolve(false);
     if (o.section) d.sections.forEach(function (s) { if (s.id === o.section) { sec = s; from = st.sectionStart(s.id); to = from + s.bars * 4; } });
     st._exporting = true; st.setStatus('Mixing ' + (sec ? sec.name : 'your song') + '...'); st.prepareVoices();
-    var fin = function (r) { st._exporting = false; return r; };
+    var fin = function (r) { st._exporting = false; return r; }, mp3 = o.format === 'mp3', secs = 0;
     return A.render(d, { takeBuffer: st.takeBuffer.bind(st), from: from, to: to, progress: function (x) { st.setStatus('Mixing ' + (sec ? sec.name : 'your song') + '... ' + Math.round(x * 100) + '%'); } }).then(function (buf) {
-      var ch = [buf.getChannelData(0).slice(), buf.getChannelData(1).slice()];
-      return new Promise(function (res, rej) {
-        var w = new Worker(HB.assetBase + 'hb-export-worker.js?v=1');
-        w.onerror = function (e) { w.terminate(); rej(new Error(e.message || 'the encoder did not start')); };
-        w.onmessage = function (e) {
-          if (e.data.step) { st.setStatus(e.data.step); return; }
-          w.terminate();
-          if (e.data.error) { rej(new Error(e.data.error)); return; }
-          res({ data: e.data.done, info: e.data.info, seconds: buf.duration });
-        };
-        w.postMessage({ ch: ch, sr: buf.sampleRate, format: o.format, kbps: o.kbps || 192, target: o.target || 0 }, [ch[0].buffer, ch[1].buffer]);
-      });
+      secs = buf.duration; return st.makeFile([buf.getChannelData(0).slice(), buf.getChannelData(1).slice()], buf.sampleRate, o);
     }).then(function (r) {
-      var mp3 = o.format === 'mp3', blob = new Blob([r.data], { type: mp3 ? 'audio/mpeg' : 'audio/wav' });
-      if (!o.noDownload) { download(blob, safeName(d.title + (sec ? ' ' + sec.name : '')) + (mp3 ? '.mp3' : '.wav')); if (st.editable) st.markDone('out'); }
-      st.setStatus((mp3 ? 'MP3' : 'WAV') + ' downloading: ' + fmtTime(r.seconds) + ', ' + (blob.size / 1048576).toFixed(1) + ' MB' + (isFinite(r.info.after) ? ', loudness ' + r.info.after.toFixed(1) + ' LUFS (it was ' + r.info.before.toFixed(1) + ')' : '') + '.', 'ok');
-      return fin(Object.assign({ blob: blob }, r));
+      if (!o.noDownload) { download(r.blob, safeName(d.title + (sec ? ' ' + sec.name : '')) + (mp3 ? '.mp3' : '.wav')); if (st.editable) st.markDone('out'); }
+      st.setStatus(st.fileLine(r, mp3, secs), 'ok');
+      return fin(Object.assign({ seconds: secs }, r));
     }).catch(function (e) { st.setStatus('The export did not work: ' + e.message, 'error'); return fin(false); });
   };
 
@@ -1034,7 +1074,7 @@
       case 'fx': tr = st.track(a.id || st.sel.track); if (tr) st.mutate(function () { tr.fx[a.key] = Number(a.value); }, 'fx' + tr.id + a.key); break;
       case 'fxpreset': tr = st.selTrack(); if (tr) st.mutate(function () { tr.fx = Object.assign(HB.blankFx(tr.role), FX_PRESETS[a.preset] || {}); }); break;
       case 'voicepreset': tr = st.selTrack(); if (tr && tr.kind === 'voice') { st.mutate(function () { V.applyPreset(tr, a.preset); }); st.voiceChanged(); } break;
-      case 'voice': tr = st.selTrack(); if (tr && tr.kind === 'voice') { st.mutate(function () { tr.voice[a.key] = a.key === 'harmony' ? String(a.value) : Number(a.value); tr.voice.preset = 'custom'; }, 'v' + tr.id + a.key); st.voiceChanged(); } break;
+      case 'voice': tr = st.selTrack(); if (tr && tr.kind === 'voice') { st.mutate(function () { tr.voice[a.key] = a.key === 'harmony' ? String(a.value) : Number(a.value); if (a.key !== 'clean' && a.key !== 'even') tr.voice.preset = 'custom'; }, 'v' + tr.id + a.key); st.voiceChanged(); } break;
       case 'section': st.selectSection(a.id); break;
       case 'setsection': st.setSection(a.id, a); break;
       case 'addsection': st.addSection(a.kind, a.after); break;
@@ -1057,7 +1097,9 @@
       case 'previewinst': if (HB.KITS[a.inst]) { A.previewDrum(a.inst, 'kick'); setTimeout(function () { A.previewDrum(a.inst, 'snare'); }, 260); setTimeout(function () { A.previewDrum(a.inst, 'hat'); }, 520); }
         else { var r = HB.inst(a.inst).range, base = T.snap(Math.round((r[0] + r[1]) / 2) - 5, st.doc.key, st.doc.scale); [0, 2, 4].forEach(function (k, i) { setTimeout(function () { A.previewNote(a.inst, T.degreeNote(st.doc.key, st.doc.scale, 1 + k, Math.floor(base / 12) - 1), 0.5); }, i * 220); }); }
         break;
-      default: return JSON.stringify({ ok: false, error: 'unknown command ' + name });
+      default:   // the round-2 tools (hb-tools.js, hb-video.js) add their commands to HB.cmds
+        if (HB.cmds && HB.cmds[name]) { var res = HB.cmds[name].call(st, a); return res === undefined || res === null ? '' : typeof res === 'string' ? res : JSON.stringify(res); }
+        return JSON.stringify({ ok: false, error: 'unknown command ' + name });
     }
     return '';
   };
@@ -1154,7 +1196,7 @@
         if (txt !== last) { timeEl.textContent = txt; last = txt; }
         if (meterCanvas) {
           var w = meterCanvas.clientWidth || 90, h = meterCanvas.clientHeight || 10, c = meterCanvas._c || (meterCanvas._c = dpr(meterCanvas, w, h));
-          var lv = st.mode === 'rec' || st.mode === 'hum' || st.mode === 'beatbox' ? V.micLevel() : (V.micReady() && st.mode === 'idle' ? V.micLevel() : A.level());
+          var lv = st._rec ? V.micLevel() : (V.micReady() && st.mode === 'idle' ? V.micLevel() : A.level());
           c.clearRect(0, 0, w, h); c.fillStyle = css('--c-surface-2', '#eee'); c.fillRect(0, 0, w, h);
           c.fillStyle = lv > 0.95 ? css('--c-bad', '#c33') : css('--c-ink', '#111'); c.fillRect(0, 0, Math.min(1, lv) * w, h);
         }

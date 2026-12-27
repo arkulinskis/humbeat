@@ -358,6 +358,7 @@
   V.micLevel = function () { var l = MIC.level; MIC.level *= 0.9; return l; };
   V.startRecording = function () { MIC.chunks = []; MIC.recording = true; };
   V.recording = function () { return MIC.recording; };
+  V.peek = function () { var n = 0, p = 0; MIC.chunks.forEach(function (c) { n += c.length; }); var out = new Float32Array(n); MIC.chunks.forEach(function (c) { out.set(c, p); p += c.length; }); return { samples: out, sr: HB.audio.ctx().sampleRate, t0: MIC.t0 }; };
   V.recordedSeconds = function () { var n = 0; MIC.chunks.forEach(function (c) { n += c.length; }); return n / HB.audio.ctx().sampleRate; };
   // -> {samples, sr, t0 (AudioContext time of the first sample)}
   V.stopRecording = function () {

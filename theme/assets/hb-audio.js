@@ -723,7 +723,7 @@
     opts = opts || {};
     var sr = opts.sampleRate || 44100, len = HB.Doc.lengthBeats(doc), spb = 60 / doc.bpm;
     var from = opts.from || 0, to = opts.to || len, tail = 2.5;
-    var secs = (to - from) * spb + tail;
+    var at = opts.at, secs = opts.seconds ? opts.seconds + 0.12 : (to - from) * spb + tail;   // at(beat) -> second, for a cut fitted to a video
     var OC = root.OfflineAudioContext || root.webkitOfflineAudioContext;
     var off = new OC(2, Math.ceil(secs * sr), sr);
     if (opts.solo || opts.fxOnly) {  // a stem: only one track (or only the transition effects) is heard
@@ -732,15 +732,37 @@
     }
     var g = makeGraph(off, doc, off.destination);
     if (opts.solo) g.fxBus.gain.value = 0;
-    var timeOf = function (b) { return 0.05 + (b - from) * spb; }, fail = null;
+    var timeOf = at ? function (b) { return 0.05 + at(b); } : function (b) { return 0.05 + (b - from) * spb; }, fail = null;
+    if (opts.extra) opts.extra(g, timeOf);
     var part = function (b) { scheduleRange(g, doc, b, Math.min(b + 4, to), timeOf, { takeBuffer: opts.takeBuffer, first: b === from }); };
     // Every sound that exists costs time in every moment of the mix, so a long song made all at once gets slower and slower.
     // Where the browser can pause the mixdown, each bar is added two bars before it is heard; Firefox can't, and gets all of it at once.
     for (var b = from; b < to; b += 4) {
       if (!off.suspend || b < from + 12 || opts.allAtOnce) { part(b); continue; }
-      (function (b) { off.suspend(timeOf(b - 8)).then(function () { try { part(b); if (opts.progress) opts.progress((b - 8 - from) / (to - from)); } catch (e) { console.warn('mixdown', b, e); fail = fail || e; } off.resume(); }); })(b);
+      (function (b) { off.suspend(Math.max(0.001, timeOf(b - 8))).then(function () { try { part(b); if (opts.progress) opts.progress((b - 8 - from) / (to - from)); } catch (e) { console.warn('mixdown', b, e); fail = fail || e; } off.resume(); }); })(b);
     }
     return off.startRendering().then(function (buf) { if (fail) throw fail; return buf; });
+  };
+  // The mix's own delay: the limiter looks ahead a few milliseconds. -> Promise(seconds), measured once in this browser
+  A.mixDelay = function () {
+    if (A._md) return A._md;
+    var OC = root.OfflineAudioContext || root.webkitOfflineAudioContext, c = new OC(1, 8820, 44100), b = c.createBuffer(1, 8820, 44100), s = c.createBufferSource(), k = c.createDynamicsCompressor();
+    b.getChannelData(0)[2000] = 0.5; s.buffer = b; k.threshold.value = -5; k.ratio.value = 14; k.knee.value = 4; k.attack.value = 0.002; k.release.value = 0.18; s.connect(k); k.connect(c.destination); s.start(0);
+    return (A._md = c.startRendering().then(function (r) { var x = r.getChannelData(0), m = 0, p = 2000; for (var i = 0; i < x.length; i++) if (Math.abs(x[i]) > m) { m = Math.abs(x[i]); p = i; } return Math.max(0, (p - 2000) / 44100); }));
+  };
+  // Exactly o.seconds of song from o.at (beat -> second), first beat on sample 0, faded out at the end from o.fade (s).
+  // -> Promise([left, right]) at 44.1 kHz
+  A.renderExact = function (doc, o) {
+    return A.mixDelay().then(function (md) {
+      return A.render(doc, Object.assign({}, o, { from: 0, to: o.beats })).then(function (buf) {
+        var sr = buf.sampleRate, n = Math.round(o.seconds * sr), s0 = Math.round((0.05 + md) * sr), f0 = Math.round(Math.min(o.fade, o.seconds - 0.05) * sr);
+        return [0, 1].map(function (c) {
+          var x = buf.getChannelData(c), y = new Float32Array(n);
+          for (var i = 0; i < n; i++) { var v = x[s0 + i] || 0; if (i > f0) { var k = (i - f0) / Math.max(1, n - 1 - f0); v *= 0.5 + 0.5 * Math.cos(Math.PI * k); } y[i] = v; }
+          return y;
+        });
+      });
+    });
   };
   A.wav = function (buffer) {
     var ch = buffer.numberOfChannels, n = buffer.length, sr = buffer.sampleRate, bytes = 44 + n * ch * 2;

@@ -15,6 +15,14 @@ for (const t of [-14, -10]) {
   const r = M.master([L, R], sr, t);
   check(Math.abs(r.after - t) < 1 && M.peak(r.ch) <= 0.8914, 'loudness ' + r.before.toFixed(1) + ' -> ' + r.after.toFixed(1) + ' (asked ' + t + '), peak ' + (20 * Math.log10(M.peak(r.ch))).toFixed(2) + ' dBFS');
 }
+const q4 = new Float32Array(sr).map((_, i) => 0.9 * Math.sin(Math.PI / 2 * i + Math.PI / 4));   // its samples never touch its real top
+check(Math.abs(M.truePeak([q4]) - 0.9) < 0.02 && M.peak([q4]) < 0.64, 'true peak finds the top between the samples: ' + M.truePeak([q4]).toFixed(3) + ' (0.900 expected, highest sample ' + M.peak([q4]).toFixed(3) + ')');
+const loud = [q4, q4].map((c, j) => c.map((v, i) => v * (i % 9000 < 500 ? 1 : 0.06) * (0.9 + 0.1 * Math.sin(i / 900 + j))));
+for (const [t, top] of [[-10, -1], [-14, -2]]) {
+  const r = M.master(loud, sr, t, top), tp = 20 * Math.log10(M.truePeak(r.ch));
+  check(tp <= top + 0.01, 'limiter: asked for at most ' + top + ' dBTP, got ' + tp.toFixed(2) + ' at ' + r.after.toFixed(1) + ' LUFS');
+  if (process.env.OUT) fs.writeFileSync(path.join(process.env.OUT, 'limit' + t + '.wav'), Buffer.from(M.wav24(r.ch, sr)));
+}
 const w = Buffer.from(M.wav24([L, R], sr));
 check(w.length === 44 + n * 6 && w.readUInt16LE(34) === 24 && Math.abs(w.readIntLE(44 + 6 * 1000, 3) / 8388607 - L[1000]) < 1e-6, '24-bit WAV: right size and samples');
 for (const k of [192, 320]) {

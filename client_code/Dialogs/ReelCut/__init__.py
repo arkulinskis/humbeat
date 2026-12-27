@@ -127,7 +127,7 @@ class ReelCut(ReelCutTemplate):
 
     @handle("go_button", "click")
     def go_button_click(self, **event_args):
-        if self.sec > 15 and not lifetime.gate("Cuts of 30 and 60 seconds"):
+        if self.sec > 15 and not lifetime.gate("A 30 or 60 second cut"):
             return
         hb.HB.quiet()
         self.playing = False

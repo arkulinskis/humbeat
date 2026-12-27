@@ -183,7 +183,7 @@ class VideoFit(VideoFitTemplate):
 
     @handle("save_button", "click")
     def save_button_click(self, **event_args):
-        if self.clip.get("seconds", 0) > FREE_SECONDS and not lifetime.gate("Videos longer than 15 seconds"):
+        if self.clip.get("seconds", 0) > FREE_SECONDS and not lifetime.gate("A video longer than 15 seconds"):
             return
         self._error("")
         self._playing(False)
